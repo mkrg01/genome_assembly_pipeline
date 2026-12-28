@@ -146,7 +146,9 @@ def prepare_run(args):
     run_dir = checked_path(resume) if resume else work_dir / run_name(identity)
     ini = configparser.ConfigParser()
     ini.read(args.template)
-    ini.set("PARAMS", "use_varus", "1" if args.rnaseq_source == "varus" else "0")
+    if ini.has_option("PARAMS", "use_varus"):
+        # Older templates use this switch. Current BRAKER4 reads the CSV query.
+        ini.set("PARAMS", "use_varus", "1" if args.rnaseq_source == "varus" else "0")
     if resume:
         if run_dir.parent != work_dir:
             raise ValueError("BRAKER4 resume requires a completed run in the output work directory")
