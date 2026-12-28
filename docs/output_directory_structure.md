@@ -83,7 +83,7 @@ Downloaded reference datasets, wrapper scripts, and helper files.
 - `pga_v2/`
   Pinned PGA v2.0 script downloaded from the configured PlastidHub commit, plus a checksum manifest.
 - `tidk/`
-  The `tidk` database CSV and a cleanup flag file used to restore or remove `~/.local/share/tidk`.
+  The `tidk` database CSV.
 
 ## `results/fcs/`
 
@@ -396,12 +396,18 @@ RNA-seq preprocessing outputs.
 - `fastp/`
   Filtered paired-end RNA-seq FASTQ files and the corresponding fastp HTML/JSON reports.
 
+## `results/provenance/` and `results/qc/`
+
+`input_files.tsv` lists selected files. `run.json` records configuration, image and Git revision when available.
+
+`qc_summary` writes `assembly_summary.tsv` with changes from the preceding stage (`NA` if unmeasured). TIDK counts sequences with hits in one or both end windows, excluding single-window sequences. For read-based assemblies, `busco_by_id.tsv` compares S/D/F/M calls by stage and assembly.
+
 ## `results/release/{genome_version}/`
 
-Final formatted release files produced for assemblies listed in `selected_assemblies`, plus organelle release assets staged from Oatk assemblies.
+`release_all` and `all` include QC tables and `SHA256SUMS` for the current selection.
 
 - `nuclear/{selected_assembly}/`
-  Gzipped nuclear genome FASTA, isoform CDS/GFF3 files, representative CDS/GFF3 files, and a generated README. File names include `{organism_name}`, `{genome_version}`, and `{selected_assembly}`.
+  Genome FASTA, isoform and representative GFF3, CDS, protein and transcript FASTAs, ID mappings and README.
 - `organelle/{organelle}/`
   Organelle-specific release files. Each organelle subdirectory contains a gzipped genome FASTA and a generated README describing file provenance. A gzipped GenBank annotation file is included only when `organelle_annotation` configures a non-null annotation tool for that organelle.
 

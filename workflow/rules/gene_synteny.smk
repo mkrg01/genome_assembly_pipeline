@@ -105,7 +105,7 @@ rule plot_gene_synteny:
         prepared = lambda w, input: os.path.dirname(input.genes),
         blocks = lambda w, input: os.path.dirname(input.anchors),
         outdir = lambda w, output: os.path.dirname(output.mb),
-        organism = config["organism_name"],
+        organism = lambda w: w.assembly_name,
         min_length = config["min_long_contig_length"]
     resources:
         mem_mb = 4000

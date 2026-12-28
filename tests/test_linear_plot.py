@@ -58,6 +58,9 @@ class LinearPlotTests(unittest.TestCase):
                 "tidk": "Count per\n10-kb window",
             }
             for order in (("gene", "LTR", "tidk"), ("tidk", "LTR", "gene")):
+                if order[0] == "tidk":
+                    for path in (contigs, gene, repeat, tidk):
+                        path.write_text(path.read_text().replace("ctg1", "001"))
                 with self.subTest(order=order):
                     job = SimpleNamespace(
                         input=inputs,
@@ -88,6 +91,9 @@ class LinearPlotTests(unittest.TestCase):
                         runpy.run_path(str(SCRIPTS_DIR / "linear_plot.py"))
 
                     self.assertEqual(len(figures), 1)
+                    if order[0] == "tidk":
+                        self.assertEqual(figures[0].axes[0].get_title(), "001")
+                        self.assertTrue(all(ax.collections for ax in figures[0].axes))
                     labels = [axis.get_ylabel() for axis in figures[0].axes]
                     self.assertEqual(labels, [expected[name] for name in order])
 

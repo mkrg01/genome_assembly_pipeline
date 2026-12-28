@@ -9,6 +9,8 @@ plots_only = globals().get("legacy_plots_only", False) or normalize_bool_config(
 )
 enable_organelle_submission = external_assembly is None and not plots_only
 
+if not plots_only:
+    include: "rules/inputs.smk"
 include: "rules/downstream.smk"
 if external_assembly is not None:
     include: "rules/external_assembly.smk"
@@ -23,12 +25,15 @@ if not plots_only:
 include: "rules/circos_plot.smk"
 if not plots_only:
     include: "rules/gene_synteny.smk"
+    include: "rules/assembly_qc.smk"
+    if {"hap1", "hap2"}.issubset(selected_assemblies):
+        include: "rules/haplotype_comparison.smk"
 
 rule all:
     input:
         (plots_all_inputs(assembly_name) if plots_only else
          annotation_all_inputs(assembly_name, genome_version) +
-         (organelle_annotation_all_inputs(assembly_name, genome_version)
+         (list(rules.release_all.output) + organelle_annotation_all_inputs(assembly_name, genome_version)
           if enable_organelle_submission else []))
     default_target: True
 

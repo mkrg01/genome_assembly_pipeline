@@ -54,59 +54,22 @@ def write_readme(args):
             "provided together."
         )
 
-    provenance_rows = [
-        (
-            f"| {quote_path(args.output_genome)} | {quote_path(args.input_genome)} | "
-            "The organelle genome FASTA was copied without sequence changes and compressed "
-            "with `gzip`. |"
-        )
-    ]
-    notes = [
-        "- The organelle genome was staged from a FASTA derived from the Oatk "
-        "assembly output selected by `oatk_organelle` in `config/config.yml`; "
-        "record IDs are prefixed consistently for organelle submission and "
-        "annotation. When the configured annotation workflow rotates a circular "
-        "record to avoid origin-spanning features, this staged FASTA uses the "
-        "same rotated coordinate system as the GenBank annotation."
-    ]
-    if annotation_tool and input_annotation and output_annotation:
-        provenance_rows.append(
-            (
-                f"| {quote_path(output_annotation)} | {quote_path(input_annotation)} | "
-                f"The organelle annotation file generated with `{annotation_tool}` was "
-                "assigned DDBJ-style organelle `/locus_tag` qualifiers and compressed "
-                "with `gzip`. |"
-            )
-        )
-        notes.append(
-            "- The organelle annotation was staged from the configured organelle annotation "
-            "tool selected by `organelle_annotation` in `config/config.yml`."
-        )
-        notes.append(
-            "- Organelle GenBank submission files are assigned locus tags during staging "
-            "with `workflow/scripts/add_organelle_locus_tags_to_genbank.py`."
+    content = f"""# {args.assembly_name} {args.genome_version}
+
+The {label} genome in {quote_path(args.output_genome)} comes from {quote_path(args.input_genome)}.
+The FASTA and any accompanying GenBank file use the same sequence IDs and coordinates.
+"""
+    if input_annotation:
+        if annotation_tool == "manual curation":
+            source = f"manually curated in {quote_path(Path(input_annotation.name))}"
+        else:
+            source = f"taken from {quote_path(input_annotation)} (generated with `{annotation_tool}`)"
+        content += (
+            f"\nThe annotation in {quote_path(output_annotation)} was {source}. "
+            "DDBJ-style `/locus_tag` qualifiers were added during release.\n"
         )
     else:
-        notes.append(
-            "- No organelle annotation file was staged because no annotation tool was "
-            "configured for this organelle."
-        )
-
-    content = f"""# Organelle Release Files
-
-This directory contains organelle release files staged for the {label} genome for `{args.assembly_name}` genome release `{args.genome_version}`.
-
-## File Provenance
-
-| Release file | Source file | How the release file was generated |
-| --- | --- | --- |
-{chr(10).join(provenance_rows)}
-
-## Notes
-
-{chr(10).join(notes)}
-- This README was generated automatically by `workflow/scripts/write_organelle_submission_readme.py`.
-"""
+        content += "\nGenBank is omitted because no annotation tool was configured.\n"
 
     args.output_readme.write_text(content)
 

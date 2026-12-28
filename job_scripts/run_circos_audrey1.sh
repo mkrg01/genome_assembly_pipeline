@@ -15,6 +15,8 @@
 ##SBATCH -N 1-1 # Number of nodes
 ##SBATCH -n 1 # Number of tasks
 
+set -eo pipefail
+
 echo "`date`: Starting"
 
 # Activate Conda environment

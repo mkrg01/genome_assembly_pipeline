@@ -2,8 +2,7 @@
 
 rule extract_long_contigs:
     input:
-        assembly = "results/{assembly}/assembly/{selected_assembly}/{assembly_name}.fa",
-        config_stamp = "config/config.yml"
+        assembly = "results/{assembly}/assembly/{selected_assembly}/{assembly_name}.fa"
     output:
         "results/{assembly}/assembly_long_contigs/{selected_assembly}/{assembly_name}.fa"
     log:

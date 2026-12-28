@@ -7,6 +7,8 @@
 #$ -l s_vmem=16G # Memory per CPU
 #$ -l mjob # https://gc.hgc.jp/uge/uge-resource/
 
+set -eo pipefail
+
 echo "`date`: Starting"
 
 # Activate Apptainer

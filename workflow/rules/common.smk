@@ -5,53 +5,6 @@ import shlex
 
 PIPELINE_IMAGE = "docker://aurelia01/genome_assembly_pipeline"
 
-RAW_FASTQ_SUFFIXES = (
-    ".fastq.gz",
-    ".fq.gz",
-    ".fastq",
-    ".fq",
-)
-
-
-def make_pattern_suffix_pairs(pattern_template, suffix_template, suffixes):
-    return [
-        (pattern_template.format(suffix=suffix), suffix_template.format(suffix=suffix))
-        for suffix in suffixes
-    ]
-
-
-def discover_sample_ids(pattern_suffix_pairs):
-    sample_ids = set()
-    for pattern, suffix in pattern_suffix_pairs:
-        for path in glob.glob(pattern):
-            basename = os.path.basename(path)
-            if basename.endswith(suffix):
-                sample_ids.add(basename[:-len(suffix)])
-    return sorted(sample_ids)
-
-
-def require_sample_ids(sample_ids, description, search_paths):
-    if sample_ids:
-        return sample_ids
-    raise RuntimeError(
-        f"No {description} were found. Looked for inputs or intermediates in: {', '.join(search_paths)}"
-    )
-
-
-def resolve_unique_existing_path(candidate_paths, description):
-    existing_paths = sorted(path for path in candidate_paths if os.path.exists(path))
-    if len(existing_paths) == 1:
-        return existing_paths[0]
-    if len(existing_paths) > 1:
-        raise RuntimeError(
-            f"Multiple {description} files were found: {', '.join(existing_paths)}. "
-            "Please keep only one matching input file."
-        )
-    raise RuntimeError(
-        f"No {description} file was found. Looked for: {', '.join(candidate_paths)}"
-    )
-
-
 VALID_SELECTED_ASSEMBLIES = (
     "primary",
     "hap1",
@@ -664,11 +617,10 @@ def remove_contamination_all_inputs(assembly_name):
         "results/fcs/busco_genome/{selected_assembly}/BUSCO_{assembly_name}.fa",
         "results/fcs/merqury/{selected_assembly}/{assembly_name}.merqury.qv",
         "results/fcs/depth/{selected_assembly}/{assembly_name}_contig_depth.pdf",
+        "results/fcs/tidk/{selected_assembly}/{assembly_name}_tidk_find.svg",
+        "results/fcs/tidk/{selected_assembly}/{assembly_name}_tidk_search.svg",
     ):
         inputs.extend(expand_selected_assembly_paths(pattern, assembly_name))
-    inputs.append(
-        f"results/downloads/tidk/.{assembly_name}_.local_share_tidk_successfully_removed_or_restored.txt"
-    )
     return inputs
 
 
@@ -746,9 +698,6 @@ def renamed_all_inputs(assembly_name):
         "results/renamed/tidk/{selected_assembly}/{assembly_name}_tidk_search.svg",
     ):
         inputs.extend(expand_selected_assembly_paths(pattern, assembly_name))
-    inputs.append(
-        f"results/downloads/tidk/.{assembly_name}_.renamed_local_share_tidk_successfully_removed_or_restored.txt"
-    )
     return inputs + self_dotplot_all_inputs(assembly_name)
 
 
@@ -773,6 +722,12 @@ def external_assembly_all_inputs(assembly_name):
     )
 
 
+def release_organism_name(w):
+    if len(w.assembly_name.replace("_", " ").split()) < 2:
+        raise ValueError("Nuclear release requires organism_name with genus and species, e.g. Testus_example.")
+    return w.assembly_name
+
+
 def gene_prediction_all_inputs(assembly_name, genome_version):
     inputs = softmask_all_inputs(assembly_name)
     for pattern in (
@@ -784,22 +739,11 @@ def gene_prediction_all_inputs(assembly_name, genome_version):
         "results/longest_cds/{selected_assembly}/{assembly_name}_transcript.fa",
     ):
         inputs.extend(expand_selected_assembly_paths(pattern, assembly_name))
-    for pattern in (
-        "results/release/{genome_version}/nuclear/{selected_assembly}/{assembly_name}_{genome_version}_{selected_assembly}.fa.gz",
-        "results/release/{genome_version}/nuclear/{selected_assembly}/{assembly_name}_{genome_version}_{selected_assembly}_isoforms.cds.fa.gz",
-        "results/release/{genome_version}/nuclear/{selected_assembly}/{assembly_name}_{genome_version}_{selected_assembly}_isoforms.gff3.gz",
-        "results/release/{genome_version}/nuclear/{selected_assembly}/{assembly_name}_{genome_version}_{selected_assembly}_representative.cds.fa.gz",
-        "results/release/{genome_version}/nuclear/{selected_assembly}/{assembly_name}_{genome_version}_{selected_assembly}_representative.gff3.gz",
-        "results/release/{genome_version}/nuclear/{selected_assembly}/{assembly_name}_{genome_version}_{selected_assembly}_README.md",
-    ):
-        inputs.extend(
-            expand_selected_assembly_paths(
-                pattern,
-                assembly_name,
-                genome_version=genome_version,
-            )
-        )
-    return inputs
+    return inputs + nuclear_release_files(assembly_name)
+
+
+def nuclear_release_files(assembly_name):
+    return expand_selected_assembly_paths(list(rules.format_for_submission.output), assembly_name)
 
 
 def configured_oatk_organelles():
@@ -1066,14 +1010,7 @@ def organelle_rna_editing_sample_ids():
             "BRAKER4 VARUS supplies nuclear annotation evidence only. Provide local reads, "
             "run gene_prediction_all, or explicitly set organelle_annotation: null."
         )
-    return require_sample_ids(
-        rnaseq_sample_ids,
-        "RNA-Seq samples",
-        [
-            *(pattern for pattern, _ in rnaseq_raw_pattern_suffix_pairs),
-            rnaseq_fastp_search_path,
-        ],
-    )
+    return required_rna_samples()
 
 
 def organelle_rna_editing_rnaseq_bam_paths(wildcards):
@@ -1099,8 +1036,27 @@ def organelle_rna_editing_rnaseq_organelle_bam_paths(wildcards):
     ]
 
 
+curated_annotations = config.get("curated_annotations", {})
+if not isinstance(curated_annotations, dict):
+    raise ValueError("curated_annotations must map organelle names to GenBank files.")
+for name, path in curated_annotations.items():
+    if name not in VALID_ORGANELLE_ANNOTATION_TOOLS:
+        raise ValueError(f"Unknown curated organelle: {name}")
+    if path is None:
+        continue
+    if name not in configured_oatk_organelles_with_annotation():
+        raise ValueError(f"curated_annotations.{name} requires enabled annotation.")
+    if not isinstance(path, str) or not path.strip():
+        raise ValueError(f"curated_annotations.{name} requires a GenBank path.")
+    root = os.path.realpath("results")
+    if os.path.commonpath([root, os.path.realpath(path)]) == root:
+        raise ValueError("Keep curated annotations outside results/ to prevent overwrites.")
+
+
 def organelle_annotation_input_for_downstream(assembly_name, organelle):
-    return organelle_annotation_output_paths(assembly_name, organelle)["annotation"]
+    return curated_annotations.get(organelle) or organelle_annotation_output_paths(
+        assembly_name, organelle
+    )["annotation"]
 
 
 def organelle_annotation_genome_input_for_downstream(assembly_name, organelle):
@@ -1259,22 +1215,17 @@ def plots_all_inputs(assembly_name):
 
 
 def annotation_all_inputs(assembly_name, genome_version):
-    return gene_synteny_all_inputs(assembly_name) + circos_plot_all_inputs(assembly_name, genome_version)
+    return (
+        list(rules.record_inputs.output) + list(rules.qc_summary.output)
+        + (list(rules.release_all.output) if external_assembly else [])
+        + gene_synteny_all_inputs(assembly_name) + circos_plot_all_inputs(assembly_name, genome_version)
+    )
 
 
 def hifi_fastplong_reads(_wildcards):
-    sample_ids = require_sample_ids(
-        hifi_sample_ids,
-        "HiFi read samples",
-        [
-            "raw_data/*.hifi_reads.bam",
-            "results/hifi_reads/fastplong/*_hifi_reads_curated.fastq.gz",
-        ],
-    )
-    return expand(
-        "results/hifi_reads/fastplong/{hifi_sample_id}_hifi_reads_curated.fastq.gz",
-        hifi_sample_id=sample_ids,
-    )
+    if not hifi_samples:
+        raise ValueError("No HiFi reads. Supply raw_data/*.hifi_reads.bam or sample_sheet.")
+    return [processed(hifi_samples, name)[0] for name in hifi_samples]
 
 
 def ont_reads_input():
@@ -1360,16 +1311,6 @@ def concatemer_path():
     }
 
 
-def rnaseq_raw_input_path(rnaseq_sample_id, pair):
-    return resolve_unique_existing_path(
-        [
-            f"raw_data/{rnaseq_sample_id}_{pair}{suffix}"
-            for suffix in RAW_FASTQ_SUFFIXES
-        ],
-        f"RNA-Seq read pair {pair} for sample '{rnaseq_sample_id}'",
-    )
-
-
 def normalize_braker4_rnaseq_config():
     source = config.get("braker4_rnaseq_source", "local")
     if source not in ("local", "varus"):
@@ -1391,19 +1332,13 @@ braker4_rnaseq_config = normalize_braker4_rnaseq_config()
 def braker4_rnaseq_inputs(_wildcards):
     if braker4_rnaseq_config["source"] == "varus":
         return []
-    sample_ids = require_sample_ids(
-        rnaseq_sample_ids,
-        "local RNA-Seq samples for BRAKER4 (or set braker4_rnaseq_source: varus)",
-        [
-            *(pattern for pattern, _ in rnaseq_raw_pattern_suffix_pairs),
-            rnaseq_fastp_search_path,
-        ],
-    )
-    return expand(
-        "results/rnaseq_reads/fastp/{rnaseq_sample_id}_{pair}.fastq",
-        rnaseq_sample_id=sample_ids,
-        pair=[1, 2],
-    )
+    return [path for name in required_rna_samples() for path in processed(rna_samples, name)]
+
+
+def required_rna_samples():
+    if not rnaseq_sample_ids:
+        raise ValueError("No local RNA-Seq samples. Check raw_data/ or sample_sheet.")
+    return rnaseq_sample_ids
 
 
 def circos_plot_input_path(wildcards):
@@ -1442,3 +1377,41 @@ def gene_synteny_all_inputs(assembly_name):
                'blocks/anchors.tsv', 'blocks/blocks.tsv', 'blocks/anchors.bedpe',
                'plots/contigs.tsv', 'plots/plot.json'],
     )
+
+
+def source_rows():
+    for group in (hifi_samples, rna_samples):
+        for sample, (kind, paths) in group.items():
+            yield kind, sample, paths
+    if external_assembly:
+        yield "assembly", assembly_name, [external_assembly]
+    else:
+        if config.get("ont_reads"):
+            yield "ont", assembly_name, [config["ont_reads"]]
+        for lane, pair in enumerate(zip(hic_reads_r1 or [], hic_reads_r2 or []), 1):
+            yield "hic", str(lane), list(pair)
+        for organelle in configured_oatk_organelles_with_annotation():
+            if has_organelle_reference_cds_qc(organelle):
+                for ref in organelle_feature_inventory_reference_inputs(organelle):
+                    yield "reference", organelle, [ref]
+            if curated_annotations.get(organelle):
+                yield "curated", organelle, [curated_annotations[organelle]]
+    if external_gff3 and "gene" in circos_ids:
+        yield "gff3", assembly_name, [external_gff3]
+    if external_repeatmasker and repeat_classes:
+        yield "repeatmasker", assembly_name, [external_repeatmasker]
+
+
+def source_files(wildcards):
+    return [p for _, _, files in source_rows() for p in files]
+
+
+def pipeline_revision(wildcards):
+    import subprocess
+    try:
+        return subprocess.check_output(
+            ["git", "-C", workflow.basedir, "rev-parse", "HEAD"],
+            text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return None

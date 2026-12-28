@@ -26,6 +26,9 @@ def parse_args():
     parser.add_argument("--output-isoform-gff3", type=Path, required=True)
     parser.add_argument("--output-longest-cds", type=Path, required=True)
     parser.add_argument("--output-longest-gff3", type=Path, required=True)
+    parser.add_argument("--id-map", type=Path)
+    parser.add_argument("--isoform-fasta", action="append", nargs=2, type=Path, default=[])
+    parser.add_argument("--representative-fasta", action="append", nargs=2, type=Path, default=[])
     return parser.parse_args()
 
 
@@ -248,8 +251,8 @@ def rewrite_gff3(input_path: Path, output_path: Path, gene_map, transcript_map):
     return feature_count
 
 
-def rewrite_fasta(input_path: Path, output_path: Path, transcript_map):
-    record_count = 0
+def rewrite_fasta(input_path: Path, output_path: Path, transcript_map, expected=None):
+    observed = set()
 
     with open_text_read(input_path) as in_handle, open_text_write(output_path) as out_handle:
         for line_number, line in enumerate(in_handle, start=1):
@@ -265,6 +268,9 @@ def rewrite_fasta(input_path: Path, output_path: Path, transcript_map):
             transcript_id = header_fields[0]
             description = f" {header_fields[1]}" if len(header_fields) == 2 else ""
 
+            if transcript_id in observed:
+                raise ValueError(f"Duplicate FASTA ID {transcript_id!r} in {input_path}")
+            observed.add(transcript_id)
             if transcript_id not in transcript_map:
                 raise ValueError(
                     f"FASTA ID {transcript_id!r} at line {line_number} of {input_path} "
@@ -272,12 +278,21 @@ def rewrite_fasta(input_path: Path, output_path: Path, transcript_map):
                 )
 
             out_handle.write(f">{transcript_map[transcript_id]}{description}\n")
-            record_count += 1
 
-    if record_count == 0:
+    if not observed:
         raise ValueError(f"No FASTA records were found in {input_path}")
+    if expected is not None and observed != set(expected):
+        raise ValueError(f"FASTA IDs in {input_path} do not match the GFF3 transcripts")
+    return len(observed)
 
-    return record_count
+
+def write_id_map(path, genes, transcripts, representatives):
+    with path.open("w") as handle:
+        handle.write("type\toriginal_id\trelease_id\trepresentative\n")
+        for old, new in genes.items():
+            handle.write(f"gene\t{old}\t{new}\tNA\n")
+        for old, new in transcripts.items():
+            handle.write(f"transcript\t{old}\t{new}\t{int(old in representatives)}\n")
 
 
 def main():
@@ -285,12 +300,23 @@ def main():
     prefix = make_submission_prefix(args.species_name)
     gene_map, transcript_map = build_identifier_maps(args.isoform_gff3, prefix)
 
+    representatives = {
+        parse_attributes(fields[8])["ID"]
+        for _, _, fields in iter_gff_records(args.longest_gff3)
+        if fields and fields[2] == "mRNA"
+    }
     isoform_record_count = rewrite_fasta(
-        args.isoform_cds, args.output_isoform_cds, transcript_map
+        args.isoform_cds, args.output_isoform_cds, transcript_map, transcript_map
     )
     longest_record_count = rewrite_fasta(
-        args.longest_cds, args.output_longest_cds, transcript_map
+        args.longest_cds, args.output_longest_cds, transcript_map, representatives
     )
+    for source, output in args.isoform_fasta:
+        rewrite_fasta(source, output, transcript_map, transcript_map)
+    for source, output in args.representative_fasta:
+        rewrite_fasta(source, output, transcript_map, representatives)
+    if args.id_map:
+        write_id_map(args.id_map, gene_map, transcript_map, representatives)
     isoform_feature_count = rewrite_gff3(
         args.isoform_gff3, args.output_isoform_gff3, gene_map, transcript_map
     )

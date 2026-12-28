@@ -12,7 +12,8 @@ def run_concat_replace(fasta, prefix, out_fasta, stderr):
     with open(out_fasta, "w") as fout:
         subprocess.run(cmd_replace, stdin=p1.stdout, stdout=fout, stderr=stderr, text=True, check=True)
     p1.stdout.close()
-    p1.wait()
+    if p1.wait():
+        raise subprocess.CalledProcessError(p1.returncode, cmd_concat)
 
 def concatenate_organelle_genome(snakemake):
     oatk_organelle = snakemake.params.oatk_organelle

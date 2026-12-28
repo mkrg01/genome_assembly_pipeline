@@ -20,7 +20,7 @@ rule calculate_long_contig_lengths:
     shell:
         """
         (
-            seqkit fx2tab --name --length {input:q} > {output:q}
+            seqkit fx2tab --name --only-id --length {input:q} > {output:q}
         ) > {log.out:q} 2> {log.err:q}
         """
 
@@ -172,6 +172,10 @@ rule circos_plot:
         err = "logs/circos_plot_{selected_assembly}_{assembly_name}.err"
     conda:
         "../envs/pycirclize.yml"
+    params:
+        tracks = config["circos_plot_tracks"],
+        major_tick = config["circos_plot_x_major_tick_interval"],
+        minor_tick = config["circos_plot_x_minor_tick_interval"]
     script:
         "../scripts/circos_plot.py"
 
@@ -185,5 +189,7 @@ rule linear_plot:
         err = "logs/linear_plot_{selected_assembly}_{assembly_name}.err"
     conda:
         "../envs/pycirclize.yml"
+    params:
+        tracks = config["circos_plot_tracks"]
     script:
         "../scripts/linear_plot.py"

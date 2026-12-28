@@ -1,7 +1,7 @@
 from snakemake.script import snakemake
 import pandas as pd
 
-df = pd.read_csv(snakemake.input[0], sep="\t", header=None, names=["contig", "start", "end", "repeat_class", "score", "strand"])
+df = pd.read_csv(snakemake.input[0], sep="\t", header=None, dtype={"contig": str}, keep_default_na=False, names=["contig", "start", "end", "repeat_class", "score", "strand"])
 
 if snakemake.wildcards.repeat_class == "LTR":
     df = df[df["repeat_class"].str.startswith("LTR")]

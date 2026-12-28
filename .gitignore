@@ -1,4 +1,6 @@
 # Data
+/raw_data/*
+!/raw_data/.gitkeep
 /results/
 /*.gz
 /busco_*
