@@ -24,6 +24,17 @@ class LinearPlotTests(unittest.TestCase):
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
+        # Restore only the stubs. Resetting all of sys.modules between plots
+        # reloads pandas while its compiled parser still holds the old dtype classes.
+        script_module = ModuleType("snakemake.script")
+        for module in (ModuleType("snakemake"), script_module):
+            name = module.__name__
+            if name in sys.modules:
+                self.addCleanup(sys.modules.__setitem__, name, sys.modules[name])
+            else:
+                self.addCleanup(sys.modules.pop, name, None)
+            sys.modules[name] = module
+
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             contigs = root / "contigs.tsv"
@@ -72,7 +83,6 @@ class LinearPlotTests(unittest.TestCase):
                             ]
                         },
                     )
-                    script_module = ModuleType("snakemake.script")
                     script_module.snakemake = job
                     figures = []
 
@@ -81,10 +91,6 @@ class LinearPlotTests(unittest.TestCase):
 
                     with (
                         plt.rc_context(),
-                        patch.dict(sys.modules, {
-                            "snakemake": ModuleType("snakemake"),
-                            "snakemake.script": script_module,
-                        }),
                         patch.object(sys, "path", [str(SCRIPTS_DIR), *sys.path]),
                         patch("matplotlib.figure.Figure.savefig", autospec=True, side_effect=capture_figure),
                     ):
