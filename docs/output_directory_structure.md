@@ -39,7 +39,7 @@ BRAKER4 working directories for the RepeatMasker soft-masked downstream assembli
 - `{selected_assembly}/{organism_name}/work/{run_id}/output/{sample_name}/results/`
   Native BRAKER4 compressed gene models, UTR GTF, evidence support, software versions, compleasm assessments, and HTML report when generated. In VARUS mode, this also contains `varus_runlist.tsv` and `varus_stats.txt`. `run.json` identifies the successful run and RNA-seq source/query. The internal sample name includes the selected assembly label.
 - `{selected_assembly}/{organism_name}/work/{run_id}/output/{sample_name}/varus/`
-  Present in VARUS mode: sampled RNA-seq data, the sorted BAM and index, and sampling logs/statistics retained for restart and evidence inspection.
+  In VARUS mode, pyVARUS retains the sorted BAM, CSI index, sampling statistics and provenance files.
 
 Rerun the workflow after a failure to reuse completed steps. Keep the working directories, including VARUS data when used, to preserve restart state. Logs are written to `logs/braker4_*.out` and `logs/braker4_*.err`.
 
@@ -62,7 +62,7 @@ Files used to build the final Circos and linear plots from long contigs of the d
 
 Downloaded reference datasets, wrapper scripts, and helper files.
 
-- `braker4/v0.8.1-beta/`
+- `braker4/v1.1.1/`
   SHA256-verified source archive, extracted `source/`, and source `manifest.json`.
 - `braker4/containers/`
   Shared Apptainer image cache for the child annotation workflows.

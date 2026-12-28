@@ -56,7 +56,11 @@ class Braker4Test(unittest.TestCase):
         source.mkdir()
         (source / "Snakefile").write_text("rule all:\n    input: []\n")
         manifest = self.root / "source.json"
-        manifest.write_text(json.dumps({"version": "v0.8.1-beta", "sha256": "test"}))
+        manifest.write_text(json.dumps({
+            "version": "v1.1.1",
+            "commit": "3cdf7fcaaa8f35b3eeef0d011dac0a3a4f86ed79",
+            "sha256": "test",
+        }))
         for name in ("genome.fa", "proteins.fa"):
             (self.root / name).write_text(">chr1\nATGAAA\n")
         for lib in ("tissue.rep1", "tissue.rep2"):
@@ -120,7 +124,8 @@ class Braker4Test(unittest.TestCase):
         self.assertTrue(ini.getboolean("PARAMS", "skip_busco"))
         self.assertTrue(ini.getboolean("PARAMS", "no_cleanup"))
         self.assertFalse(ini.getboolean("PARAMS", "run_omark"))
-        self.assertFalse(ini.getboolean("PARAMS", "use_varus"))
+        self.assertEqual("docker://teambraker/braker3:v3.1.7", ini["containers"]["braker3_image"])
+        self.assertFalse(ini.getboolean("PARAMS", "varus_fastq"))
         self.assertEqual("", row["varus_genus"])
         self.assertEqual("", row["varus_species"])
         self.assertNotIn("BRAKER4_USE_COMPLEASM_HINTS", env)
@@ -153,8 +158,8 @@ class Braker4Test(unittest.TestCase):
         self.assertEqual([], identity["rnaseq_r1"])
         ini = configparser.ConfigParser()
         ini.read(run / "config.ini")
-        self.assertTrue(ini.getboolean("PARAMS", "use_varus"))
-        self.assertEqual("docker://katharinahoff/varus-notebook:v0.0.6", ini["containers"]["varus_image"])
+        self.assertFalse(ini.getboolean("PARAMS", "varus_fastq"))
+        self.assertEqual("docker://gaiusaugustus/pyvarus:v2.3.0", ini["containers"]["varus_image"])
         self.assertEqual(run, run_braker4.prepare_run(self.args)[0])
         self.args.varus_species = "lyrata"
         self.assertNotEqual(run, run_braker4.prepare_run(self.args)[0])
@@ -286,10 +291,26 @@ class Braker4Test(unittest.TestCase):
         self.assertEqual(run, resumed)
         self.assertEqual("collect_results", command[command.index("--forcerun") + 1])
 
+    def test_corrected_etp_hints_require_fresh_predictions(self):
+        current_manifest = self.args.source_manifest.read_text()
+        self.args.source_manifest.write_text(json.dumps({"commit": run_braker4.RESUME_TO_COMMIT}))
+        previous, _, _, _ = run_braker4.prepare_run(self.args)
+        self.outputs(previous)
+        self.args.source_manifest.write_text(current_manifest)
+        current, _, _, _ = run_braker4.prepare_run(self.args)
+        self.assertNotEqual(previous, current)
+        self.args.resume_postprocessing_run = previous
+        with self.assertRaisesRegex(ValueError, "pinned release pair"):
+            run_braker4.prepare_run(self.args)
+
     def test_resume_reuses_matching_pinned_predictors(self):
-        new_template = self.args.template
         old = configparser.ConfigParser()
-        old.read(new_template)
+        old.read(self.args.template)
+        old.remove_option("PARAMS", "varus_fastq")
+        old.set("PARAMS", "use_varus", "0")
+        new_template = self.root / "beta.ini"
+        with new_template.open("w") as handle:
+            old.write(handle)
         old.remove_option("PARAMS", "auto_mode_fallback")
         self.args.template = self.root / "old.ini"
         with self.args.template.open("w") as handle:
@@ -469,6 +490,8 @@ class Braker4Test(unittest.TestCase):
         result = subprocess.run(command, env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         self.assertEqual(0, result.returncode, result.stdout)
         self.assertIn("run_genemark_etp", result.stdout)
+        self.assertIn("rule hisat2_align:", result.stdout)
+        self.assertNotIn("rule run_varus:", result.stdout)
         self.assertIn("convert_gtf_to_gff3", result.stdout)
         self.assertIn("collect_results", result.stdout)
 
