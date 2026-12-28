@@ -2,8 +2,7 @@
 
 rule stage_external_assembly:
     input:
-        assembly = lambda wildcards: external_assembly,
-        config_stamp = "config/config.yml"
+        assembly = lambda wildcards: external_assembly
     output:
         "results/external/assembly/{selected_assembly}/{assembly_name}.fa"
     log:

@@ -8,13 +8,13 @@ apply_matplotlib_style()
 
 def load_coverage_df(input_file):
     cols = ["contig", "start", "end", "n_feature", "n_base", "window_size", "coverage"]
-    df = pd.read_csv(input_file, sep="\t", header=None, names=cols)
+    df = pd.read_csv(input_file, sep="\t", header=None, names=cols, dtype={"contig": str}, keep_default_na=False)
     # Terminal windows can be shorter, including the first row for a short contig.
     window_size = int(df["window_size"].max())
     return df[["contig", "start", "end", "n_feature"]].rename(columns={"n_feature": "count"}), window_size
 
 def load_tidk_df():
-    df = pd.read_csv(snakemake.input.tidk, sep="\t")
+    df = pd.read_csv(snakemake.input.tidk, sep="\t", dtype={"id": str}, keep_default_na=False)
     df = df.rename(columns={"id": "contig"})
     window_size = df["window"][0]
     df["end"] = df["window"]
@@ -33,7 +33,9 @@ def load_track_df(track_cfg):
     raise ValueError(f"Unsupported track id: {track_id}")
 
 # Load contig information
-contig_df = pd.read_csv(snakemake.input.contig, sep="\t", header=None, names=["contig", "length"])
+contig_df = pd.read_csv(snakemake.input.contig, sep="\t", header=None, names=["contig", "length"], dtype={"contig": str}, keep_default_na=False)
+if contig_df.empty:
+    raise ValueError("No contigs to plot. Check min_long_contig_length.")
 contigs = contig_df["contig"].tolist()
 contig_lengths = dict(zip(contig_df["contig"], contig_df["length"]))
 
@@ -77,7 +79,7 @@ for row_idx, track_cfg in enumerate(circos_tracks):
     # Find y-axis max across all contigs for this track
     all_y_for_track = track_data[track_id]["df"]["count"].to_numpy()
     if len(all_y_for_track) > 0:
-        y_max_global = max(all_y_for_track) * 1.1
+        y_max_global = max(1, max(all_y_for_track) * 1.1)
     else:
         y_max_global = 1
     

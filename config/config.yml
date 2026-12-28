@@ -7,6 +7,8 @@ external_assembly: null # Set a FASTA path to skip assembly and annotate/plot an
 external_gff3: null # Optional plain GFF3 for the gene plot track; annotation/release still use BRAKER4.
 external_repeatmasker: null # Optional plain cross_match-format .out.xm for repeat plot tracks; null uses/generates pipeline repeat analysis.
 
+sample_sheet: null # Optional TSV of HiFi and RNA-seq inputs. See config/README.md.
+
 # Hifiasm genome assembly
 selected_assemblies: ["primary"] # One or more assemblies to process after hifiasm. Allowed values: {"primary", "hap1", "hap2"}.
 hifiasm_dual_scaf: false # Optional: Set to `true` to add `--dual-scaf` and enable hifiasm self-scaffolding. This can improve contiguity for diploid haplotype-resolved assemblies.
@@ -63,6 +65,7 @@ circos_plot_x_major_tick_interval: 10_000_000 # Major tick interval (in bp) for 
 circos_plot_x_minor_tick_interval: 5_000_000 # Minor tick interval (in bp) for the x-axis in Circos plots.
 
 # Organelle annotation
+curated_annotations: {} # Optional overrides, e.g. {chloroplast: "curated/chloroplast.gbk"}
 organelle_annotation: # Annotation tools for Oatk-assembled organelle genomes. Set an organelle or this whole key to null, or omit an organelle key, to skip annotation.
   mitochondrion: "pmga" # {"pmga", null}
   chloroplast: "pga_v2" # {"pga_v2", null}

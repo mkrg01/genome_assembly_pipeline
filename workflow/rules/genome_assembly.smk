@@ -1,11 +1,6 @@
-hifi_sample_ids = discover_sample_ids([
-    ("raw_data/*.hifi_reads.bam", ".hifi_reads.bam"),
-    ("results/hifi_reads/raw_reads/*_hifi_reads.fastq.gz", "_hifi_reads.fastq.gz"),
-    ("results/hifi_reads/fastplong/*_hifi_reads_curated.fastq.gz", "_hifi_reads_curated.fastq.gz"),
-])
-
 wildcard_constraints:
-    assembly_name = organism_name,
+    hifi_sample_id = raw_pattern(hifi_samples),
+    assembly_name = re.escape(organism_name),
     organelle = "(mito|pltd)",
     selected_assembly = selected_assembly_pattern
 
@@ -13,8 +8,8 @@ target_taxid = required_taxid_config("FCS-GX")
 
 rule bam2fastq:
     input:
-        read = "raw_data/{hifi_sample_id}.hifi_reads.bam",
-        index = "raw_data/{hifi_sample_id}.hifi_reads.bam.pbi"
+        read = lambda w: hifi_samples[w.hifi_sample_id][1][0],
+        index = lambda w: hifi_samples[w.hifi_sample_id][1][1]
     output:
         "results/hifi_reads/raw_reads/{hifi_sample_id}_hifi_reads.fastq.gz"
     log:
@@ -26,7 +21,7 @@ rule bam2fastq:
         max(1, int(workflow.cores * 0.3))
     shell:
         "bam2fastq \
-            {input.read} \
+            {input.read:q} \
             --output $(dirname {output})/$(basename {output} .fastq.gz) \
             --num-threads {threads} > {log.out} 2> {log.err}"
 
@@ -46,7 +41,7 @@ rule fastplong:
         max(1, int(workflow.cores * 0.3))
     shell:
         "fastplong \
-            --in {input} \
+            --in {input:q} \
             --out {output.reads} \
             --html {output.report_html} \
             --json {output.report_json} \
@@ -58,12 +53,12 @@ rule merge_or_copy_hifi_reads:
     output:
         "results/hifi_reads/merged/{assembly_name}_hifi_reads_curated.fastq.gz"
     log:
-        out = "logs/fastplong_{assembly_name}.out",
-        err = "logs/fastplong_{assembly_name}.err"
+        out = "logs/merge_hifi_{assembly_name}.out",
+        err = "logs/merge_hifi_{assembly_name}.err"
     conda:
         "../envs/fastplong.yml"
     shell:
-        "cat {input} > {output} 2> {log.err}"
+        "cat {input:q} > {output:q} 2> {log.err:q}"
 
 rule fastplong_ont:
     input:
@@ -81,7 +76,7 @@ rule fastplong_ont:
         max(1, int(workflow.cores * 0.3))
     shell:
         "fastplong \
-            --in {input} \
+            --in {input:q} \
             --out {output.reads} \
             --html {output.report_html} \
             --json {output.report_json} \
@@ -289,13 +284,20 @@ rule hifiasm:
         ont_option = lambda wildcards, input: f"--ul {input.ont}" if "ont" in input.keys() else "",
         hic_option = lambda wildcards, input: hifiasm_hic_option(input)
     shell:
-        "hifiasm \
-            {params.dual_scaf_option} \
-            {params.ont_option} \
-            {params.hic_option} \
-            -o $(dirname {output.primary_gfa})/{wildcards.assembly_name}.asm \
-            -t {threads} \
-            {input.hifi} > {log.out} 2> {log.err}"
+        """
+        (
+            # A scheduled rebuild must never read .bin files from an earlier run.
+            outdir=$(dirname {output.primary_gfa:q})
+            run_dir=$(mktemp -d "$outdir/.hifiasm.XXXXXXXX")
+            trap 'rm -rf -- "$run_dir"' EXIT
+            hifiasm {params.dual_scaf_option} {params.ont_option} {params.hic_option} \
+                -o "$run_dir/{wildcards.assembly_name}.asm" -t {threads} {input.hifi:q}
+            for path in {output:q}; do
+                test -s "$run_dir/$(basename "$path")"
+            done
+            mv "$run_dir/"*.gfa "$outdir/"
+        ) > {log.out:q} 2> {log.err:q}
+        """
 
 rule convert_gfa_to_fa:
     input:
@@ -537,11 +539,12 @@ rule remove_organelle_contigs:
     shell:
         """
         (
-            seqkit grep \
-                --invert-match \
-                --pattern-file {input.organelle_contigs} \
-                {input.assembly} \
-                > {output}
+            if [[ -s {input.organelle_contigs:q} ]]; then
+                seqkit grep --invert-match --pattern-file {input.organelle_contigs:q} \
+                    {input.assembly:q} > {output:q}
+            else
+                cp {input.assembly:q} {output:q}
+            fi
         ) > {log.out} 2> {log.err}
         """
 
@@ -1287,7 +1290,7 @@ rule export_contig_names:
     shell:
         """
         (
-            seqkit seq --name {input} > {output}
+            seqkit seq --name --only-id {input} > {output}
         ) > {log.out} 2> {log.err}
         """
 
@@ -1419,60 +1422,19 @@ rule tidk_build:
         err = "logs/tidk_build.err"
     conda:
         "../envs/tidk.yml"
+    params:
+        wrapper = os.path.join(workflow.basedir, "scripts/run_tidk.sh")
     shell:
         """
         (
-            if [[ -d ~/.local/share/tidk ]]; then
-                mv ~/.local/share/tidk $(dirname {output})/local_tidk
-            fi
-            tidk build
-            cp ~/.local/share/tidk/tidk_database.csv {output}
+            bash {params.wrapper:q} build {output:q}
         ) > {log.out} 2> {log.err}
-        """
-
-rule prepare_tidk_for_renamed_assembly:
-    input:
-        database = "results/downloads/tidk/tidk_database.csv",
-        intermediate_cleanup = "results/downloads/tidk/.{assembly_name}_.local_share_tidk_successfully_removed_or_restored.txt",
-        assemblies = lambda wildcards: expand(
-            "results/renamed/assembly/{selected_assembly}/{assembly_name}.fa",
-            selected_assembly=selected_assemblies,
-            assembly_name=wildcards.assembly_name,
-        ),
-        config_stamp = "config/config.yml"
-    output:
-        temp("results/downloads/tidk/.{assembly_name}_.renamed_tidk_home_prepared.txt")
-    log:
-        out = "logs/prepare_tidk_for_renamed_assembly_{assembly_name}.out",
-        err = "logs/prepare_tidk_for_renamed_assembly_{assembly_name}.err"
-    conda:
-        "../envs/tidk.yml"
-    shell:
-        """
-        (
-            backup=results/downloads/tidk/local_tidk_before_renamed
-            if [[ -e "$backup" ]]; then
-                echo "Refusing to overwrite stale TIDK backup: $backup" >&2
-                exit 1
-            fi
-            if [[ -d ~/.local/share/tidk ]]; then
-                mv ~/.local/share/tidk "$backup"
-            fi
-            mkdir -p ~/.local/share/tidk
-            cp {input.database:q} ~/.local/share/tidk/tidk_database.csv
-            touch {output:q}
-        ) > {log.out:q} 2> {log.err:q}
         """
 
 rule tidk_find:
     input:
         assembly = "results/{assembly}/assembly_long_contigs/{selected_assembly}/{assembly_name}.fa",
-        database = "results/downloads/tidk/tidk_database.csv",
-        renamed_home = lambda wildcards: (
-            f"results/downloads/tidk/.{wildcards.assembly_name}_.renamed_tidk_home_prepared.txt"
-            if wildcards.assembly == "renamed"
-            else []
-        )
+        database = "results/downloads/tidk/tidk_database.csv"
     output:
         "results/{assembly}/tidk/{selected_assembly}/{assembly_name}_tidk_find_telomeric_repeat_windows.tsv"
     log:
@@ -1481,13 +1443,12 @@ rule tidk_find:
     conda:
         "../envs/tidk.yml"
     params:
-        tidk_clade = config["tidk_clade"]
+        tidk_clade = config["tidk_clade"],
+        wrapper = os.path.join(workflow.basedir, "scripts/run_tidk.sh")
     shell:
         """
         (
-            mkdir -p ~/.local/share/tidk
-            cp {input.database} ~/.local/share/tidk/tidk_database.csv
-            tidk find \
+            bash {params.wrapper:q} find {input.database:q} \
                 --clade {params.tidk_clade} \
                 --dir $(dirname {output}) \
                 --output $(basename {output} _telomeric_repeat_windows.tsv) \
@@ -1506,12 +1467,12 @@ rule tidk_find_plot:
         err = "logs/tidk_find_plot_{assembly}_{selected_assembly}_{assembly_name}.err"
     conda:
         "../envs/tidk.yml"
+    params:
+        wrapper = os.path.join(workflow.basedir, "scripts/run_tidk.sh")
     shell:
         """
         (
-            mkdir -p ~/.local/share/tidk
-            cp {input.database} ~/.local/share/tidk/tidk_database.csv
-            tidk plot \
+            bash {params.wrapper:q} plot {input.database:q} \
                 --tsv {input.tsv} \
                 --output $(dirname {output})/$(basename {output} .svg)
         ) > {log.out} 2> {log.err}
@@ -1519,12 +1480,7 @@ rule tidk_find_plot:
 
 rule tidk_explore:
     input:
-        assembly = "results/{assembly}/assembly_long_contigs/{selected_assembly}/{assembly_name}.fa",
-        renamed_home = lambda wildcards: (
-            f"results/downloads/tidk/.{wildcards.assembly_name}_.renamed_tidk_home_prepared.txt"
-            if wildcards.assembly == "renamed"
-            else []
-        )
+        assembly = "results/{assembly}/assembly_long_contigs/{selected_assembly}/{assembly_name}.fa"
     output:
         "results/{assembly}/tidk/{selected_assembly}/{assembly_name}_tidk_explore.tsv"
     log:
@@ -1544,12 +1500,7 @@ rule tidk_explore:
 
 rule tidk_search:
     input:
-        assembly = "results/{assembly}/assembly_long_contigs/{selected_assembly}/{assembly_name}.fa",
-        renamed_home = lambda wildcards: (
-            f"results/downloads/tidk/.{wildcards.assembly_name}_.renamed_tidk_home_prepared.txt"
-            if wildcards.assembly == "renamed"
-            else []
-        )
+        assembly = "results/{assembly}/assembly_long_contigs/{selected_assembly}/{assembly_name}.fa"
     output:
         "results/{assembly}/tidk/{selected_assembly}/{assembly_name}_tidk_search_telomeric_repeat_windows.tsv"
     log:
@@ -1581,70 +1532,13 @@ rule tidk_search_plot:
         err = "logs/tidk_search_plot_{assembly}_{selected_assembly}_{assembly_name}.err"
     conda:
         "../envs/tidk.yml"
+    params:
+        wrapper = os.path.join(workflow.basedir, "scripts/run_tidk.sh")
     shell:
         """
         (
-            tidk plot \
+            bash {params.wrapper:q} plot {input.database:q} \
                 --tsv {input.tsv} \
                 --output $(dirname {output})/$(basename {output} .svg)
         ) > {log.out} 2> {log.err}
-        """
-
-rule tidk_cleanup:
-    input:
-        database = "results/downloads/tidk/tidk_database.csv",
-        flags = lambda wildcards: expand(
-            "results/{assembly}/tidk/{selected_assembly}/{assembly_name}_{plot_name}.svg",
-            assembly=["hifiasm", "organelle_removal", "fcs"],
-            selected_assembly=selected_assemblies,
-            assembly_name=wildcards.assembly_name,
-            plot_name=["tidk_find", "tidk_search"],
-        )
-    output:
-        "results/downloads/tidk/.{assembly_name}_.local_share_tidk_successfully_removed_or_restored.txt"
-    log:
-        out = "logs/tidk_cleanup_{assembly_name}.out",
-        err = "logs/tidk_cleanup_{assembly_name}.err"
-    conda:
-        "../envs/tidk.yml"
-    shell:
-        """
-        (
-            rm -rf ~/.local/share/tidk
-            if [[ -d $(dirname {input.database})/local_tidk ]]; then
-                mv $(dirname {input.database})/local_tidk ~/.local/share/tidk
-            fi
-            touch {output}
-        ) > {log.out} 2> {log.err}
-        """
-
-rule cleanup_tidk_after_renamed_assembly:
-    input:
-        prepared = "results/downloads/tidk/.{assembly_name}_.renamed_tidk_home_prepared.txt",
-        flags = lambda wildcards: expand(
-            [
-                "results/renamed/tidk/{selected_assembly}/{assembly_name}_tidk_find.svg",
-                "results/renamed/tidk/{selected_assembly}/{assembly_name}_tidk_explore.tsv",
-                "results/renamed/tidk/{selected_assembly}/{assembly_name}_tidk_search.svg",
-            ],
-            selected_assembly=selected_assemblies,
-            assembly_name=wildcards.assembly_name,
-        )
-    output:
-        "results/downloads/tidk/.{assembly_name}_.renamed_local_share_tidk_successfully_removed_or_restored.txt"
-    log:
-        out = "logs/cleanup_tidk_after_renamed_assembly_{assembly_name}.out",
-        err = "logs/cleanup_tidk_after_renamed_assembly_{assembly_name}.err"
-    conda:
-        "../envs/tidk.yml"
-    shell:
-        """
-        (
-            rm -rf ~/.local/share/tidk
-            backup=results/downloads/tidk/local_tidk_before_renamed
-            if [[ -d "$backup" ]]; then
-                mv "$backup" ~/.local/share/tidk
-            fi
-            touch {output:q}
-        ) > {log.out:q} 2> {log.err:q}
         """

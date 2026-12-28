@@ -24,6 +24,17 @@ class LinearPlotTests(unittest.TestCase):
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
 
+        # Restore only the stubs. Resetting all of sys.modules between plots
+        # reloads pandas while its compiled parser still holds the old dtype classes.
+        script_module = ModuleType("snakemake.script")
+        for module in (ModuleType("snakemake"), script_module):
+            name = module.__name__
+            if name in sys.modules:
+                self.addCleanup(sys.modules.__setitem__, name, sys.modules[name])
+            else:
+                self.addCleanup(sys.modules.pop, name, None)
+            sys.modules[name] = module
+
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             contigs = root / "contigs.tsv"
@@ -58,6 +69,9 @@ class LinearPlotTests(unittest.TestCase):
                 "tidk": "Count per\n10-kb window",
             }
             for order in (("gene", "LTR", "tidk"), ("tidk", "LTR", "gene")):
+                if order[0] == "tidk":
+                    for path in (contigs, gene, repeat, tidk):
+                        path.write_text(path.read_text().replace("ctg1", "001"))
                 with self.subTest(order=order):
                     job = SimpleNamespace(
                         input=inputs,
@@ -69,7 +83,6 @@ class LinearPlotTests(unittest.TestCase):
                             ]
                         },
                     )
-                    script_module = ModuleType("snakemake.script")
                     script_module.snakemake = job
                     figures = []
 
@@ -78,16 +91,15 @@ class LinearPlotTests(unittest.TestCase):
 
                     with (
                         plt.rc_context(),
-                        patch.dict(sys.modules, {
-                            "snakemake": ModuleType("snakemake"),
-                            "snakemake.script": script_module,
-                        }),
                         patch.object(sys, "path", [str(SCRIPTS_DIR), *sys.path]),
                         patch("matplotlib.figure.Figure.savefig", autospec=True, side_effect=capture_figure),
                     ):
                         runpy.run_path(str(SCRIPTS_DIR / "linear_plot.py"))
 
                     self.assertEqual(len(figures), 1)
+                    if order[0] == "tidk":
+                        self.assertEqual(figures[0].axes[0].get_title(), "001")
+                        self.assertTrue(all(ax.collections for ax in figures[0].axes))
                     labels = [axis.get_ylabel() for axis in figures[0].axes]
                     self.assertEqual(labels, [expected[name] for name in order])
 

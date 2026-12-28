@@ -37,6 +37,19 @@ class WriteOrganelleSubmissionReadmeTest(unittest.TestCase):
             self.assertIn("results/organelle_annotation/mitochondrion/pmga/Testus_example/Testus_example.mitochondrion.annotation.gbk", text)
             self.assertIn("generated with `pmga`", text)
 
+    def test_manual_annotation_keeps_source_directory_private(self):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            readme = Path(tmpdir) / "README.md"
+            script.write_readme(argparse.Namespace(
+                organelle="chloroplast", annotation_tool="manual curation",
+                assembly_name="Testus_example", genome_version="v1.0",
+                input_genome=Path("results/sample.fa"), output_genome=Path("sample.fa.gz"),
+                input_annotation=Path(tmpdir) / "revised.gbk",
+                output_annotation=Path("sample.gbk.gz"), output_readme=readme,
+            ))
+            self.assertIn("manually curated in `revised.gbk`", readme.read_text())
+            self.assertNotIn(tmpdir, readme.read_text())
+
     def test_writes_readme_without_annotation(self):
         with tempfile.TemporaryDirectory() as tmpdir:
             tmpdir = Path(tmpdir)

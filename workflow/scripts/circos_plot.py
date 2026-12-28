@@ -20,16 +20,16 @@ SECTOR_LABEL_RADIUS = 108
 
 def load_gene_coverage_df():
     cols = ["contig", "start", "end", "n_feature", "n_base", "window_size", "coverage"]
-    df = pd.read_csv(snakemake.input.gene, sep="\t", header=None, names=cols)
+    df = pd.read_csv(snakemake.input.gene, sep="\t", header=None, names=cols, dtype={"contig": str}, keep_default_na=False)
     return df[["contig", "start", "end", "n_feature"]].rename(columns={"n_feature": "count"})
 
 def load_repeat_coverage_df(repeat_class):
     cols = ["contig", "start", "end", "n_feature", "n_base", "window_size", "coverage"]
-    df = pd.read_csv(snakemake.input[repeat_class], sep="\t", header=None, names=cols)
+    df = pd.read_csv(snakemake.input[repeat_class], sep="\t", header=None, names=cols, dtype={"contig": str}, keep_default_na=False)
     return df[["contig", "start", "end", "n_feature"]].rename(columns={"n_feature": "count"})
 
 def load_tidk_df():
-    df = pd.read_csv(snakemake.input.tidk, sep="\t")
+    df = pd.read_csv(snakemake.input.tidk, sep="\t", dtype={"id": str}, keep_default_na=False)
     df = df.rename(columns={"id": "contig"})
     window_size = df["window"][0]
     df["end"] = df["window"]
@@ -64,7 +64,7 @@ def add_hist_track_for_df(circos, coverage_df, track_cfg, idx, n_tracks, y_max_g
     if y_max_global is None:
         all_y_for_track = coverage_df["count"].to_numpy()
         if len(all_y_for_track) > 0:
-            y_max_global = max(all_y_for_track) * 1.1
+            y_max_global = max(1, max(all_y_for_track) * 1.1)
         else:
             y_max_global = 1
     
@@ -83,7 +83,9 @@ def add_hist_track_for_df(circos, coverage_df, track_cfg, idx, n_tracks, y_max_g
             track.xticks_by_interval(interval=snakemake.config["circos_plot_x_minor_tick_interval"], outer=True, show_bottom_line=False, show_endlabel=False, label_formatter=lambda x: "", tick_length=0.5)
             track.xticks_by_interval(interval=snakemake.config["circos_plot_x_major_tick_interval"], outer=True, show_bottom_line=False, show_endlabel=True, label_formatter=lambda x: f"{int(x/1_000_000)} Mb", label_size=SMALL_FONT_SIZE, tick_length=1, label_orientation="vertical")
 
-contig_df = pd.read_csv(snakemake.input.contig, sep="\t", header=None, names=["contig", "length"])
+contig_df = pd.read_csv(snakemake.input.contig, sep="\t", header=None, names=["contig", "length"], dtype={"contig": str}, keep_default_na=False)
+if contig_df.empty:
+    raise ValueError("No contigs to plot. Check min_long_contig_length.")
 
 gap_name = "__gap__"
 gap_frac = 0.01
@@ -119,7 +121,7 @@ for track_cfg in circos_tracks:
     coverage_df = load_track_df(track_cfg)
     all_y_for_track = coverage_df["count"].to_numpy()
     if len(all_y_for_track) > 0:
-        track_y_max[track_cfg["id"]] = max(all_y_for_track) * 1.1
+        track_y_max[track_cfg["id"]] = max(1, max(all_y_for_track) * 1.1)
     else:
         track_y_max[track_cfg["id"]] = 1
 

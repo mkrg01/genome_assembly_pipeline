@@ -6,29 +6,14 @@ BRAKER4_COMMIT = "c2b09ff1395b810b226f859495f0b1c5f3514793"
 BRAKER4_ARCHIVE_SHA256 = "864b301cc9cce09833068d8f4c973ff780fcbadde2bf3b8623049168abd27326"
 BRAKER4_DOWNLOAD_DIR = f"results/downloads/braker4/{BRAKER4_VERSION}"
 
-rnaseq_raw_pattern_suffix_pairs = make_pattern_suffix_pairs(
-    "raw_data/*_1{suffix}",
-    "_1{suffix}",
-    RAW_FASTQ_SUFFIXES,
-)
-rnaseq_fastp_search_path = "results/rnaseq_reads/fastp/*_1.fastq"
-rnaseq_raw_sample_ids = discover_sample_ids(rnaseq_raw_pattern_suffix_pairs)
-rnaseq_fastp_sample_ids = discover_sample_ids([
-    (rnaseq_fastp_search_path, "_1.fastq"),
-])
-rnaseq_sample_ids = sorted(set(rnaseq_raw_sample_ids) | set(rnaseq_fastp_sample_ids))
-rnaseq_raw_sample_id_pattern = "|".join(
-    re.escape(rnaseq_sample_id)
-    for rnaseq_sample_id in rnaseq_raw_sample_ids
-) or r"(?!)"
 wildcard_constraints:
     assembly_name = organism_name,
     selected_assembly = selected_assembly_pattern
 
 rule fastp_rnaseq_sample:
     input:
-        rnaseq_1 = lambda wildcards: rnaseq_raw_input_path(wildcards.rnaseq_sample_id, 1),
-        rnaseq_2 = lambda wildcards: rnaseq_raw_input_path(wildcards.rnaseq_sample_id, 2)
+        rnaseq_1 = lambda w: rna_samples[w.rnaseq_sample_id][1][0],
+        rnaseq_2 = lambda w: rna_samples[w.rnaseq_sample_id][1][1]
     output:
         rnaseq_1 = "results/rnaseq_reads/fastp/{rnaseq_sample_id}_1.fastq",
         rnaseq_2 = "results/rnaseq_reads/fastp/{rnaseq_sample_id}_2.fastq",
@@ -42,11 +27,11 @@ rule fastp_rnaseq_sample:
     threads:
         max(1, int(workflow.cores * 0.1))
     wildcard_constraints:
-        rnaseq_sample_id = rnaseq_raw_sample_id_pattern
+        rnaseq_sample_id = raw_pattern(rna_samples)
     shell:
         "fastp \
-            --in1 {input.rnaseq_1} \
-            --in2 {input.rnaseq_2} \
+            --in1 {input.rnaseq_1:q} \
+            --in2 {input.rnaseq_2:q} \
             --out1 {output.rnaseq_1} \
             --out2 {output.rnaseq_2} \
             --html {output.html} \
@@ -269,6 +254,7 @@ rule extract_longest_cds_transcript:
 
 rule filter_longest_cds_gff3:
     input:
+        script = os.path.join(workflow.basedir, "scripts/filter_gff_by_fasta_ids.py"),
         fasta = "results/longest_cds/{selected_assembly}/{assembly_name}_cds.fa",
         gff3 = "results/braker4/{selected_assembly}/{assembly_name}/braker.gff3"
     output:
@@ -281,7 +267,7 @@ rule filter_longest_cds_gff3:
     shell:
         """
         (
-            python3 workflow/scripts/filter_gff_by_fasta_ids.py \
+            python3 {input.script:q} \
                 --fasta {input.fasta} \
                 --gff3 {input.gff3} \
                 --output {output}
@@ -388,20 +374,34 @@ rule omark:
             --database {input.database} \
             --outputFolder {output} > {log.out} 2> {log.err}"
 
+NUCLEAR_PREFIX = f"results/release/{genome_version}/nuclear/{{selected_assembly}}/{{assembly_name}}_{genome_version}_{{selected_assembly}}"
+
+
 rule format_for_submission:
     input:
         assembly = "results/repeatmasker/{selected_assembly}/{assembly_name}.fa.masked",
         isoform_cds = "results/isoforms/{selected_assembly}/{assembly_name}_cds.fa",
         isoform_gff3 = "results/braker4/{selected_assembly}/{assembly_name}/braker.gff3",
         longest_cds = "results/longest_cds/{selected_assembly}/{assembly_name}_cds.fa",
-        longest_gff3 = "results/longest_cds/{selected_assembly}/{assembly_name}.gff3"
+        longest_gff3 = "results/longest_cds/{selected_assembly}/{assembly_name}.gff3",
+        isoform_aa = "results/isoforms/{selected_assembly}/{assembly_name}_aa.fa",
+        longest_aa = "results/longest_cds/{selected_assembly}/{assembly_name}_aa.fa",
+        isoform_rna = "results/isoforms/{selected_assembly}/{assembly_name}_transcript.fa",
+        longest_rna = "results/longest_cds/{selected_assembly}/{assembly_name}_transcript.fa",
+        rename = os.path.join(workflow.basedir, "scripts/rename_submission_gene_models.py"),
+        readme = os.path.join(workflow.basedir, "scripts/write_submission_readme.py")
     output:
-        assembly = f"results/release/{genome_version}/nuclear/{{selected_assembly}}/{{assembly_name}}_{genome_version}_{{selected_assembly}}.fa.gz",
-        isoform_cds = f"results/release/{genome_version}/nuclear/{{selected_assembly}}/{{assembly_name}}_{genome_version}_{{selected_assembly}}_isoforms.cds.fa.gz",
-        isoform_gff3 = f"results/release/{genome_version}/nuclear/{{selected_assembly}}/{{assembly_name}}_{genome_version}_{{selected_assembly}}_isoforms.gff3.gz",
-        longest_cds = f"results/release/{genome_version}/nuclear/{{selected_assembly}}/{{assembly_name}}_{genome_version}_{{selected_assembly}}_representative.cds.fa.gz",
-        longest_gff3 = f"results/release/{genome_version}/nuclear/{{selected_assembly}}/{{assembly_name}}_{genome_version}_{{selected_assembly}}_representative.gff3.gz",
-        readme = f"results/release/{genome_version}/nuclear/{{selected_assembly}}/{{assembly_name}}_{genome_version}_{{selected_assembly}}_README.md"
+        assembly = f"{NUCLEAR_PREFIX}.fa.gz",
+        isoform_cds = f"{NUCLEAR_PREFIX}_isoforms.cds.fa.gz",
+        isoform_gff3 = f"{NUCLEAR_PREFIX}_isoforms.gff3.gz",
+        longest_cds = f"{NUCLEAR_PREFIX}_representative.cds.fa.gz",
+        longest_gff3 = f"{NUCLEAR_PREFIX}_representative.gff3.gz",
+        isoform_aa = f"{NUCLEAR_PREFIX}_isoforms.aa.fa.gz",
+        longest_aa = f"{NUCLEAR_PREFIX}_representative.aa.fa.gz",
+        isoform_rna = f"{NUCLEAR_PREFIX}_isoforms.transcript.fa.gz",
+        longest_rna = f"{NUCLEAR_PREFIX}_representative.transcript.fa.gz",
+        mapping = f"{NUCLEAR_PREFIX}_gene_ids.tsv",
+        readme = f"{NUCLEAR_PREFIX}_README.md"
     log:
         out = "logs/format_for_submission_{selected_assembly}_{assembly_name}.out",
         err = "logs/format_for_submission_{selected_assembly}_{assembly_name}.err"
@@ -410,13 +410,19 @@ rule format_for_submission:
     wildcard_constraints:
         selected_assembly = selected_assembly_pattern
     params:
+        species = release_organism_name,
         genome_version = genome_version
     shell:
         """
         (
-            gzip -c {input.assembly} > {output.assembly}
-            python3 workflow/scripts/rename_submission_gene_models.py \
-                --species-name "{wildcards.assembly_name}" \
+            gzip -nc {input.assembly:q} > {output.assembly:q}
+            python3 {input.rename:q} \
+                --id-map {output.mapping:q} \
+                --isoform-fasta {input.isoform_aa:q} {output.isoform_aa:q} \
+                --isoform-fasta {input.isoform_rna:q} {output.isoform_rna:q} \
+                --representative-fasta {input.longest_aa:q} {output.longest_aa:q} \
+                --representative-fasta {input.longest_rna:q} {output.longest_rna:q} \
+                --species-name {params.species:q} \
                 --isoform-cds {input.isoform_cds} \
                 --isoform-gff3 {input.isoform_gff3} \
                 --longest-cds {input.longest_cds} \
@@ -425,7 +431,7 @@ rule format_for_submission:
                 --output-isoform-gff3 {output.isoform_gff3} \
                 --output-longest-cds {output.longest_cds} \
                 --output-longest-gff3 {output.longest_gff3}
-            python3 workflow/scripts/write_submission_readme.py \
+            python3 {input.readme:q} \
                 --assembly-name "{wildcards.assembly_name}" \
                 --genome-version "{params.genome_version}" \
                 --input-assembly {input.assembly} \
@@ -470,8 +476,9 @@ if globals().get("enable_organelle_submission", True) and configured_oatk_organe
             organelle = "|".join(configured_oatk_organelles_with_annotation())
         params:
             genome_version = genome_version,
-            annotation_tool = lambda wildcards: configured_organelle_annotation_tool(
-                wildcards.organelle
+            annotation_tool = lambda w: (
+                "manual curation" if curated_annotations.get(w.organelle)
+                else configured_organelle_annotation_tool(w.organelle)
             )
         shell:
             """

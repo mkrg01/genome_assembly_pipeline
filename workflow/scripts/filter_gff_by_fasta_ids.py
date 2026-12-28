@@ -141,7 +141,18 @@ def write_filtered_gff3(gff3_path: Path, output_path: Path, keep_mrna_ids, keep_
 
             if parent_ids & keep_mrna_ids:
                 kept_feature_lines += 1
-                out_handle.write(raw_line)
+                if parent_ids <= keep_mrna_ids:
+                    out_handle.write(raw_line)
+                    continue
+                # A shared exon/CDS may outlive one of its transcripts.
+                parents = ",".join(
+                    p for p in split_parents(attributes["Parent"]) if p in keep_mrna_ids
+                )
+                fields[8] = ";".join(
+                    "Parent=" + parents if item.startswith("Parent=") else item
+                    for item in fields[8].split(";")
+                )
+                out_handle.write("\t".join(fields) + "\n")
 
     return kept_gene_lines, kept_mrna_lines, kept_feature_lines
 

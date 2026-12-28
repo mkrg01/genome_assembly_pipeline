@@ -39,7 +39,7 @@ cd /path/to/repo
 snakemake --sdm conda apptainer --singularity-args "--bind $(pwd)" --cores 64 all
 ```
 
-The output will be generated in the [`results` directory](docs/output_directory_structure.md).
+Use `preflight` in place of `all` to check inputs before analysis. It reads the full sequencing files. See [outputs](docs/output_directory_structure.md) for results.
 
 > [!NOTE]
 > Adjust the `--cores` value based on your available computational resources.
@@ -64,14 +64,7 @@ The output will be generated in the [`results` directory](docs/output_directory_
 
 Run `self_dotplot_all` to draw the 10, 25, and 50 kb DNA self-dotplots individually and side by side in a 7.2-inch-wide PDF.
 
-For organelle annotation curation, a typical sequence is:
-
-```bash
-snakemake --sdm conda apptainer --singularity-args "--bind $(pwd)" --cores 64 organelle_annotation_all
-# Manually curate results/organelle_annotation/.../*.gbk if necessary.
-snakemake -n --sdm conda apptainer --singularity-args "--bind $(pwd)" --cores 4 organelle_annotation_all --rerun-triggers mtime
-snakemake --sdm conda apptainer --singularity-args "--bind $(pwd)" --cores 4 organelle_annotation_all --rerun-triggers mtime
-```
+For manual organelle curation, copy the final `.gbk` outside `results/`, set [`curated_annotations`](config/README.md#organelle-annotation), and rerun `organelle_annotation_all`.
 
 ## Annotating an External Assembly
 

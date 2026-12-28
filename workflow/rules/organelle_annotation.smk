@@ -146,6 +146,7 @@ if "mitochondrion" in configured_oatk_organelles() and configured_organelle_anno
 if "chloroplast" in configured_oatk_organelles() and configured_organelle_annotation_tool("chloroplast") == "pga_v2":
     rule annotate_chloroplast_with_pga_v2:
         input:
+            references = lambda wildcards: organelle_feature_inventory_reference_inputs("chloroplast"),
             genome = organelle_prefixed_genome_path("{assembly_name}", "chloroplast"),
             script = f"results/downloads/pga_v2/{PGA_V2_COMMIT}/1.2.PGA_v2.pl",
             hifi_reads = pga_v2_hifi_reads_for_sequence_fix
@@ -298,8 +299,8 @@ if configured_oatk_organelles_with_rna_editing_post_curation():
     rule map_rnaseq_reads_to_reference_for_organelle_rna_editing:
         input:
             reference = organelle_rna_editing_reference_paths("{assembly_name}")["reference"],
-            rnaseq_1 = "results/rnaseq_reads/fastp/{rnaseq_sample_id}_1.fastq",
-            rnaseq_2 = "results/rnaseq_reads/fastp/{rnaseq_sample_id}_2.fastq"
+            rnaseq_1 = lambda w: processed(rna_samples, w.rnaseq_sample_id)[0],
+            rnaseq_2 = lambda w: processed(rna_samples, w.rnaseq_sample_id)[1]
         output:
             bam = (
                 "results/organelle_annotation/rna_editing/{assembly_name}/rnaseq/"
@@ -423,6 +424,7 @@ if configured_oatk_organelles_with_rna_editing_post_curation():
 if configured_oatk_organelles_with_rna_editing_post_curation():
     rule curate_organelle_rna_editing_sites:
         input:
+            references = lambda wildcards: organelle_feature_inventory_reference_inputs(wildcards.organelle),
             annotation = (
                 "results/organelle_annotation/{organelle}/{tool}/{assembly_name}/"
                 "{assembly_name}.{organelle}.pre_rna_editing.gbk"
@@ -522,6 +524,7 @@ if configured_oatk_organelles_with_rna_editing_post_curation():
 if "mitochondrion" in configured_oatk_organelles_with_annotation() and configured_organelle_annotation_tool("mitochondrion") == "pmga":
     rule qc_pmga_reference_cds_before_editing:
         input:
+            references = lambda wildcards: organelle_feature_inventory_reference_inputs("mitochondrion"),
             annotation = (
                 "results/organelle_annotation/mitochondrion/pmga/{assembly_name}/"
                 "{assembly_name}.mitochondrion.pre_rna_editing.gbk"
@@ -556,10 +559,8 @@ if "mitochondrion" in configured_oatk_organelles_with_annotation() and configure
 if configured_oatk_organelles_with_rna_editing_post_curation():
     rule qc_reference_cds_after_editing:
         input:
-            annotation = (
-                "results/organelle_annotation/{organelle}/{tool}/{assembly_name}/"
-                "{assembly_name}.{organelle}.gbk"
-            )
+            references = lambda wildcards: organelle_feature_inventory_reference_inputs(wildcards.organelle),
+            annotation = lambda w: organelle_annotation_input_for_downstream(w.assembly_name, w.organelle)
         output:
             qc_tsv = (
                 "results/organelle_annotation/{organelle}/{tool}/{assembly_name}/"

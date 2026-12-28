@@ -103,7 +103,7 @@ class Braker4Test(unittest.TestCase):
         with (run / "samples.csv").open() as handle:
             row = next(csv.DictReader(handle))
         self.assertEqual(row["genome"], row["genome_masked"])
-        self.assertEqual(row["protein_fasta"], str(self.args.proteins))
+        self.assertEqual(row["protein_fasta"], str(self.args.proteins.resolve()))
         self.assertEqual("", row["sra_ids"])
         self.assertEqual("", row["bam_files"])
         r1 = row["fastq_r1"].split(":")
@@ -404,7 +404,7 @@ class Braker4Test(unittest.TestCase):
             first = braker4_compleasm.container_command(self.args, self.root)
             self.assertEqual(first, braker4_compleasm.container_command(self.args, self.root))
             self.assertEqual(1, runner.call_count)
-        self.assertEqual(str(path), first[-2])
+        self.assertEqual(str(path.resolve()), first[-2])
         self.assertEqual(b"image", path.read_bytes())
 
     def test_runner_validates_compleasm_before_export(self):
