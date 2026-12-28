@@ -1,6 +1,6 @@
 FROM condaforge/miniforge3:26.1.1-3
 LABEL io.github.snakemake.containerized="true"
-LABEL io.github.snakemake.conda_env_hash="0709f8e9f41ed68ea697238866f302187d72d5606f1d335cc06f23a9393c451c"
+LABEL io.github.snakemake.conda_env_hash="13c93582cc3f4a6c0ceaf0daa5b4c6e14fd40735182c4b0b9e83f3f4cfcd3a1d"
 
 # Step 2: Retrieve conda environments
 
@@ -193,15 +193,15 @@ COPY workflow/envs/merqury.yml /conda-envs/773e31c806ebde20c2b24480afdb55f5/envi
 
 # Conda environment:
 #   source: workflow/envs/minimap2.yml
-#   prefix: /conda-envs/25a8e15d54aed664de8363431222d86c
+#   prefix: /conda-envs/0c4eae56bd3b26e475eeab66e81c9083
 #   name: minimap2
 #   channels:
 #     - conda-forge
 #   dependencies:
-#     - bioconda::minimap2=2.30
+#     - bioconda::minimap2=2.31
 #     - bioconda::samtools=1.22.1
-RUN mkdir -p /conda-envs/25a8e15d54aed664de8363431222d86c
-COPY workflow/envs/minimap2.yml /conda-envs/25a8e15d54aed664de8363431222d86c/environment.yaml
+RUN mkdir -p /conda-envs/0c4eae56bd3b26e475eeab66e81c9083
+COPY workflow/envs/minimap2.yml /conda-envs/0c4eae56bd3b26e475eeab66e81c9083/environment.yaml
 
 # Conda environment:
 #   source: workflow/envs/oatk.yml
@@ -238,22 +238,22 @@ COPY workflow/envs/omark.yml /conda-envs/1767be13a2e7b9afacdae6bfe22ff2d8/enviro
 
 # Conda environment:
 #   source: workflow/envs/organelle_rna_editing.yml
-#   prefix: /conda-envs/fb6ecba479117c702a8b1957392a2977
+#   prefix: /conda-envs/17cae5260da75d1ff012b29bd521e6ce
 #   name: organelle_rna_editing
 #   channels:
 #     - conda-forge
 #   dependencies:
 #     - python=3.12
 #     - biopython=1.87
-#     - bioconda::minimap2=2.30
+#     - bioconda::minimap2=2.31
 #     - bioconda::samtools=1.22.1
 #     - bioconda::pysam=0.23.3
-RUN mkdir -p /conda-envs/fb6ecba479117c702a8b1957392a2977
-COPY workflow/envs/organelle_rna_editing.yml /conda-envs/fb6ecba479117c702a8b1957392a2977/environment.yaml
+RUN mkdir -p /conda-envs/17cae5260da75d1ff012b29bd521e6ce
+COPY workflow/envs/organelle_rna_editing.yml /conda-envs/17cae5260da75d1ff012b29bd521e6ce/environment.yaml
 
 # Conda environment:
 #   source: workflow/envs/pga_v2.yml
-#   prefix: /conda-envs/c4ae04d69c85f9a6d72f072f28df8997
+#   prefix: /conda-envs/f9f9fdf90e2eb7ef9f05f7adc5286b42
 #   name: pga_v2
 #   channels:
 #     - conda-forge
@@ -262,9 +262,9 @@ COPY workflow/envs/organelle_rna_editing.yml /conda-envs/fb6ecba479117c702a8b195
 #     - perl=5.32.1
 #     - biopython=1.87
 #     - bioconda::blast=2.16.0
-#     - bioconda::minimap2=2.30
-RUN mkdir -p /conda-envs/c4ae04d69c85f9a6d72f072f28df8997
-COPY workflow/envs/pga_v2.yml /conda-envs/c4ae04d69c85f9a6d72f072f28df8997/environment.yaml
+#     - bioconda::minimap2=2.31
+RUN mkdir -p /conda-envs/f9f9fdf90e2eb7ef9f05f7adc5286b42
+COPY workflow/envs/pga_v2.yml /conda-envs/f9f9fdf90e2eb7ef9f05f7adc5286b42/environment.yaml
 
 # Conda environment:
 #   source: workflow/envs/pybase.yml
@@ -345,12 +345,12 @@ RUN conda env create --prefix /conda-envs/a7401219cb36035d7c6438fc301a8525 --fil
     conda env create --prefix /conda-envs/e543a641f50fbe22ca4cab969e00243c --file /conda-envs/e543a641f50fbe22ca4cab969e00243c/environment.yaml && \
     conda env create --prefix /conda-envs/040908e3c100580785546fe7d5b74b3d --file /conda-envs/040908e3c100580785546fe7d5b74b3d/environment.yaml && \
     conda env create --prefix /conda-envs/773e31c806ebde20c2b24480afdb55f5 --file /conda-envs/773e31c806ebde20c2b24480afdb55f5/environment.yaml && \
-    conda env create --prefix /conda-envs/25a8e15d54aed664de8363431222d86c --file /conda-envs/25a8e15d54aed664de8363431222d86c/environment.yaml && \
+    conda env create --prefix /conda-envs/0c4eae56bd3b26e475eeab66e81c9083 --file /conda-envs/0c4eae56bd3b26e475eeab66e81c9083/environment.yaml && \
     conda env create --prefix /conda-envs/b36f6158ce0b17af5a10b61984e0eba7 --file /conda-envs/b36f6158ce0b17af5a10b61984e0eba7/environment.yaml && \
     conda env create --prefix /conda-envs/18f814805861521fcafda0f4d20eab60 --file /conda-envs/18f814805861521fcafda0f4d20eab60/environment.yaml && \
     conda env create --prefix /conda-envs/1767be13a2e7b9afacdae6bfe22ff2d8 --file /conda-envs/1767be13a2e7b9afacdae6bfe22ff2d8/environment.yaml && \
-    conda env create --prefix /conda-envs/fb6ecba479117c702a8b1957392a2977 --file /conda-envs/fb6ecba479117c702a8b1957392a2977/environment.yaml && \
-    conda env create --prefix /conda-envs/c4ae04d69c85f9a6d72f072f28df8997 --file /conda-envs/c4ae04d69c85f9a6d72f072f28df8997/environment.yaml && \
+    conda env create --prefix /conda-envs/17cae5260da75d1ff012b29bd521e6ce --file /conda-envs/17cae5260da75d1ff012b29bd521e6ce/environment.yaml && \
+    conda env create --prefix /conda-envs/f9f9fdf90e2eb7ef9f05f7adc5286b42 --file /conda-envs/f9f9fdf90e2eb7ef9f05f7adc5286b42/environment.yaml && \
     conda env create --prefix /conda-envs/c48213978d6b303358e6775011b2b663 --file /conda-envs/c48213978d6b303358e6775011b2b663/environment.yaml && \
     conda env create --prefix /conda-envs/9054477bf5f407be79e52f91bfe426fc --file /conda-envs/9054477bf5f407be79e52f91bfe426fc/environment.yaml && \
     conda env create --prefix /conda-envs/2eace2598424741072f07c109da9f230 --file /conda-envs/2eace2598424741072f07c109da9f230/environment.yaml && \
