@@ -4,6 +4,7 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   lint-and-test:
@@ -12,6 +13,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.action == 'closed' && github.event.pull_request.merge_commit_sha || github.sha }}
 
       - name: Set up Python
         uses: actions/setup-python@v6
@@ -25,6 +28,25 @@ jobs:
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -p "test_*.py" -v
+
+      - name: Check release branch against the pipeline image tag
+        if: startsWith(github.event.pull_request.head.ref, 'release/')
+        env:
+          RELEASE_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          python - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+          import yaml
+
+          version = yaml.safe_load(Path("config/config.yml").read_text())["pipeline_version"]
+          number = r"(?:0|[1-9][0-9]*)"
+          if not re.fullmatch(rf"v{number}\.{number}\.{number}", str(version)):
+              raise SystemExit("Expected pipeline_version in vMAJOR.MINOR.PATCH format")
+          if os.environ["RELEASE_BRANCH"] != f"release/{version}":
+              raise SystemExit(f"Expected release/{version} for the configured pipeline_version")
+          PY
 
       - name: Lint workflow
         run: snakemake --snakefile "$GITHUB_WORKSPACE/workflow/Snakefile" --lint

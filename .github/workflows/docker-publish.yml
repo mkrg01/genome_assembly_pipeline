@@ -1,24 +1,76 @@
 name: Build and Push Docker Image
 
 env:
-  IMAGE_BASE: genome_assembly_pipeline # Base name for the Docker image (e.g., "template" in "username/template:<tag>"")
+  IMAGE_BASE: genome_assembly_pipeline
 
 on:
+  pull_request:
+    branches: [main]
+    types: [closed]
   push:
     tags:
       - "v*"
 
 permissions:
   contents: read
-  packages: write
 
 jobs:
+  verify:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event.pull_request.merged == true &&
+       github.event.pull_request.head.repo.full_name == github.repository &&
+       startsWith(github.event.pull_request.head.ref, 'release/'))
+    uses: ./.github/workflows/ci.yml
+
   build-and-push:
+    needs: verify
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+    concurrency:
+      group: publish-pipeline-image
+      cancel-in-progress: false
 
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Resolve release tag
+        id: version
+        env:
+          RELEASE_BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            tag="${RELEASE_BRANCH#release/}"
+          fi
+
+          # An older retry must not replace a newer release's latest image.
+          newest=$(git tag --list 'v*' --sort=-version:refname | sed -En '/^v[0-9]+\.[0-9]+\.[0-9]+$/p' | head -n 1)
+          if [[ -n "$newest" ]] && ! printf '%s\n' "$newest" "$tag" | sort -V -C; then
+            echo "::error::Cannot publish $tag over newer release $newest"
+            exit 1
+          fi
+
+          if git show-ref --verify --quiet "refs/tags/$tag"; then
+            if [[ "$(git rev-parse "refs/tags/$tag^{commit}")" != "$(git rev-parse HEAD)" ]]; then
+              echo "::error::Tag $tag already points to a different commit"
+              exit 1
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              tag -a "$tag" -m "Release $tag"
+            git push origin "refs/tags/$tag"
+          else
+            echo "::error::Missing pushed tag $tag"
+            exit 1
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -37,22 +89,17 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Extract tag name and image name
-        id: vars
-        run: |
-          TAG=${GITHUB_REF#refs/tags/}
-          echo "tag=${TAG}" >> $GITHUB_OUTPUT
-          echo "image_name=docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_BASE }}" >> $GITHUB_OUTPUT
-          echo "ghcr_image=ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_BASE }}" >> $GITHUB_OUTPUT
-
       - name: Build and push Docker image
         uses: docker/build-push-action@v7
+        env:
+          DOCKER_IMAGE: docker.io/${{ secrets.DOCKERHUB_USERNAME }}/${{ env.IMAGE_BASE }}
+          GHCR_IMAGE: ghcr.io/${{ github.repository_owner }}/${{ env.IMAGE_BASE }}
         with:
           context: .
           platforms: linux/amd64
           push: true
           tags: |
-            ${{ steps.vars.outputs.image_name }}:${{ steps.vars.outputs.tag }}
-            ${{ steps.vars.outputs.image_name }}:latest
-            ${{ steps.vars.outputs.ghcr_image }}:${{ steps.vars.outputs.tag }}
-            ${{ steps.vars.outputs.ghcr_image }}:latest
+            ${{ env.DOCKER_IMAGE }}:${{ steps.version.outputs.tag }}
+            ${{ env.DOCKER_IMAGE }}:latest
+            ${{ env.GHCR_IMAGE }}:${{ steps.version.outputs.tag }}
+            ${{ env.GHCR_IMAGE }}:latest
