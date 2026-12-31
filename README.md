@@ -79,4 +79,5 @@ snakemake --sdm conda apptainer --singularity-args "--bind $(pwd)" --cores 64 -s
 ## How to cite
 
 See [tool citations](CITATIONS.md) or `results/provenance/citations.md` for your run.
+The workflow also writes software versions to `results/provenance/software_versions.tsv`.
 Record the pipeline revision and database releases.
