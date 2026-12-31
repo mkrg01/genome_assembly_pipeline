@@ -5,3 +5,4 @@ dependencies:
   - bioconda::cdskit=0.14.4
   - bioconda::seqkit=2.10.0
   - conda-forge::python=3.13.9
+  - biopython=1.87

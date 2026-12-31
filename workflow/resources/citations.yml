@@ -1,0 +1,353 @@
+# Each entry maps a tool to the rules that use it, not the rules that install it.
+# References can be DOIs or official software records. Regenerate CITATIONS.md with
+# python workflow/scripts/tool_citations.py > CITATIONS.md
+Read preparation and genome profiling:
+  pbtk:
+    use: PacBio BAM to FASTQ conversion with bam2fastq
+    rules: [bam2fastq]
+    refs:
+      Pacific Biosciences software: https://github.com/PacificBiosciences/pbtk
+  fastplong:
+    use: HiFi or ONT read preprocessing
+    rules: [fastplong, fastplong_ont]
+    refs:
+      Chen et al. (2018): 10.1093/bioinformatics/bty560
+      Chen (2023): 10.1002/imt2.107
+      fastplong citation guidance: https://github.com/OpenGene/fastplong#citations
+  fastp:
+    use: Local RNA-seq preprocessing
+    rules: [fastp_rnaseq_sample]
+    refs:
+      Chen et al. (2018): 10.1093/bioinformatics/bty560
+      Chen (2023): 10.1002/imt2.107
+      Chen (2025): 10.1002/imt2.70078
+  FastK:
+    use: K-mer counts for Smudgeplot
+    rules: [fastk]
+    refs:
+      Myers (software): https://github.com/thegenemyers/FASTK
+  Jellyfish:
+    use: K-mer counts and histograms
+    rules: [jellyfish_count, jellyfish_histo]
+    package: kmer-jellyfish
+    refs:
+      Marçais & Kingsford (2011): 10.1093/bioinformatics/btr011
+  GenomeScope 2.0:
+    use: Genome profiling from k-mers
+    rules: [genomescope2]
+    package: genomescope2
+    refs:
+      Ranallo-Benavidez et al. (2020): 10.1038/s41467-020-14998-3
+  Smudgeplot:
+    use: Ploidy estimation from k-mer pairs
+    rules: [smudgeplot_hetmers, smudgeplot_all]
+    refs:
+      Ranallo-Benavidez et al. (2020): 10.1038/s41467-020-14998-3
+
+Assembly and refinement:
+  hifiasm:
+    use: Nuclear genome assembly
+    rules: [hifiasm]
+    refs:
+      Cheng et al. (2021): 10.1038/s41592-020-01056-5
+      Cheng et al. (2022): 10.1038/s41587-022-01261-x
+      Cheng et al. (2024): 10.1038/s41592-024-02269-8
+  Oatk:
+    use: Organelle assembly, including references for contig filtering
+    rules: [oatk]
+    refs:
+      Zhou et al. (2025): 10.1186/s13059-025-03676-6
+  FCS-adaptor:
+    use: Adaptor screening and removal
+    rules: [fcs_adaptor_screen, fcs_adaptor_clean]
+    refs:
+      NCBI Foreign Contamination Screen: https://github.com/ncbi/fcs
+  FCS-GX:
+    use: Cross-species contamination screening and removal
+    rules: [fcs_gx_screen, fcs_gx_clean]
+    refs:
+      Astashyn et al. (2024): 10.1186/s13059-024-03198-7
+  purge_dups:
+    use: Haplotig detection and removal
+    rules: [purge_dups_map, purge_dups_cutoffs, purge_dups_self_alignment, purge_dups_candidate]
+    refs:
+      Guan et al. (2020): 10.1093/bioinformatics/btaa025
+  LongStitch:
+    use: Assembly correction and scaffolding with Tigmint-long and ntLink
+    rules: [longstitch]
+    refs:
+      Coombe et al. (2021): 10.1186/s12859-021-04451-7
+  YaHS:
+    use: Hi-C scaffolding or Juicebox input preparation
+    rules: [yahs, prepare_juicebox_jbat]
+    refs:
+      Zhou et al. (2023): 10.1093/bioinformatics/btac808
+
+Repeat and gene annotation:
+  RepeatModeler:
+    use: Repeat database preparation and de novo discovery
+    rules: [build_repeatmodeler_database, repeatmodeler]
+    refs:
+      Flynn et al. (2020): 10.1073/pnas.1921046117
+  RepeatMasker:
+    use: Repeat soft-masking
+    rules: [repeatmasker]
+    refs:
+      Smit & Hubley (software): https://github.com/Dfam-consortium/RepeatMasker/blob/master/CITATION.cff
+  RMBlast:
+    use: Repeat searches in RepeatMasker
+    rules: [repeatmasker]
+    refs:
+      RMBlast software: https://repeatmasker.org/rmblast/
+  BRAKER4:
+    use: Nuclear gene prediction. See `braker_report.html` for tool citations.
+    rules: [braker4]
+    refs:
+      BRAKER4 citation guidance: https://github.com/Gaius-Augustus/BRAKER4#citing-braker-and-software-called-by-braker
+  pyVARUS:
+    use: Public RNA-seq sampling. Check pyVARUS `CITATIONS.md` if available.
+    rules: [braker4]
+    refs:
+      pyVARUS citations: https://github.com/Gaius-Augustus/pyVARUS/tree/v2.3.0#citation
+      Stanke et al. (2019), VARUS: 10.1186/s12859-019-3182-x
+  PMGA:
+    use: Mitochondrial annotation
+    rules: [annotate_mitochondrion_with_pmga]
+    refs:
+      Li et al. (2025): 10.1016/j.xplc.2024.101191
+  PGA v2:
+    use: Plastid annotation with PlastidHub
+    rules: [annotate_chloroplast_with_pga_v2]
+    refs:
+      Qu et al. (2019), PGA: 10.1186/s13007-019-0435-7
+      Zhang et al. (2025), PlastidHub: 10.1016/j.pld.2025.05.005
+  BLAST+:
+    use: Reference searches in PGA v2
+    rules: [annotate_chloroplast_with_pga_v2]
+    package: blast
+    refs:
+      Camacho et al. (2009): 10.1186/1471-2105-10-421
+
+Quality assessment:
+  BUSCO:
+    use: Assembly or protein set completeness (BUSCO 6)
+    rules: [busco_genome_mode, busco_proteins_mode]
+    refs:
+      Tegenfeldt et al. (2025): 10.1093/nar/gkae987
+      BUSCO citation guidance: https://busco.ezlab.org/
+  miniprot:
+    use: Protein mapping in BUSCO 6 eukaryotic genome mode
+    rules: [busco_genome_mode]
+    refs:
+      Li (2023): 10.1093/bioinformatics/btad014
+  HMMER:
+    use: Profile searches in BUSCO, compleasm or Oatk
+    rules: [busco_genome_mode, busco_proteins_mode, braker4, oatk]
+    refs:
+      Eddy (2011): 10.1371/journal.pcbi.1002195
+  compleasm:
+    use: Gene model assessment in BRAKER4
+    rules: [braker4]
+    refs:
+      Huang & Li (2023): 10.1093/bioinformatics/btad595
+  Merqury:
+    use: K-mer estimates of assembly quality and completeness
+    rules: [merqury]
+    refs:
+      Rhie et al. (2020): 10.1186/s13059-020-02134-9
+  Meryl:
+    use: K-mer counts for Merqury
+    rules: [meryl]
+    refs:
+      Rhie et al. (2020): 10.1186/s13059-020-02134-9
+  tidk:
+    use: Telomeric repeat analysis
+    rules: [tidk_build, tidk_find, tidk_find_plot, tidk_explore, tidk_search, tidk_search_plot, tidk_search_for_circos_plot]
+    refs:
+      Brown et al. (2025): 10.1093/bioinformatics/btaf049
+  OMAmer:
+    use: Protein assignment to orthologous groups
+    rules: [omamer_search]
+    refs:
+      Rossier et al. (2021): 10.1093/bioinformatics/btab219
+  OMArk:
+    use: Gene repertoire assessment
+    rules: [omark]
+    refs:
+      Nevers et al. (2025): 10.1038/s41587-024-02147-w
+
+Alignment and sequence processing:
+  minimap2:
+    use: Read mapping, assembly alignment and self-dotplots
+    rules: [map_hifi_reads_to_assembly, map_hifi_reads_to_renamed_assembly,
+      map_contig_to_organelle, purge_dups_map, purge_dups_self_alignment,
+      map_hifi_reads_to_reference_for_organelle_rna_editing,
+      map_rnaseq_reads_to_reference_for_organelle_rna_editing,
+      minimap2_self_dotplot, haplotype_alignments]
+    optional_rules:
+      annotate_chloroplast_with_pga_v2: fix_hifi_frameshifts_arg
+    refs:
+      Li (2018): 10.1093/bioinformatics/bty191
+      Li (2021): 10.1093/bioinformatics/btab705
+  BWA-MEM2:
+    use: Indexing and Hi-C read alignment
+    rules: [bwa_mem2_index_for_yahs, map_hic_reads_to_assembly]
+    refs:
+      Vasimuddin et al. (2019): 10.1109/IPDPS.2019.00041
+      Li (2013), BWA-MEM: https://arxiv.org/abs/1303.3997
+  SAMtools:
+    use: Alignment processing, indexing and coverage
+    rules: [map_hifi_reads_to_assembly, get_hifi_read_mapping_summary,
+      map_hifi_reads_to_renamed_assembly, get_renamed_hifi_read_mapping_summary,
+      prepare_yahs_input_assembly, map_hic_reads_to_assembly,
+      build_reference_for_organelle_rna_editing,
+      map_hifi_reads_to_reference_for_organelle_rna_editing,
+      map_rnaseq_reads_to_reference_for_organelle_rna_editing,
+      extract_organelle_hifi_bam_for_rna_editing, extract_organelle_rnaseq_bam_for_rna_editing]
+    refs:
+      Danecek et al. (2021): 10.1093/gigascience/giab008
+  pysam:
+    use: Alignment parsing for organelle RNA editing
+    rules: [curate_organelle_rna_editing_sites]
+    refs:
+      pysam software: https://github.com/pysam-developers/pysam
+      Bonfield et al. (2021), HTSlib: 10.1093/gigascience/giab007
+  SeqKit:
+    use: Sequence concatenation, filtering and statistics
+    rules: [extract_long_contigs, calculate_long_contig_lengths, seqkit_stats_organelle,
+      concatenate_organelle_genome, remove_organelle_contigs, seqkit_stats, calculate_contig_lengths,
+      calculate_gc_content_per_contig, export_contig_names, seqkit_stats_proteins]
+    refs:
+      Shen et al. (2024): 10.1002/imt2.191
+  BEDTools:
+    use: Gene or repeat coverage per window
+    rules: [calculate_gene_coverage_per_window, calculate_repeat_coverage_per_window]
+    refs:
+      Quinlan & Hall (2010): 10.1093/bioinformatics/btq033
+  GffRead:
+    use: Transcript extraction
+    rules: [extract_transcript]
+    refs:
+      Pertea & Pertea (2020): 10.12688/f1000research.23297.2
+  CDskit:
+    use: Matching CDS, protein and transcript identifiers
+    rules: [extract_longest_cds_aa, extract_longest_cds_transcript]
+    refs:
+      CDskit software: https://github.com/kfuku52/cdskit
+
+Synteny and visualization:
+  DIAMOND:
+    use: Protein homology searches for synteny
+    rules: [diamond_gene_synteny, haplotype_synteny]
+    refs:
+      Buchfink et al. (2021): 10.1038/s41592-021-01101-x
+  MCScanX:
+    use: Collinearity analysis when protein pairs qualify
+    rules: [mcscanx_gene_synteny, haplotype_synteny]
+    refs:
+      Wang et al. (2012): 10.1093/nar/gkr1293
+  Juicer Tools:
+    use: Juicebox contact maps (`.hic`)
+    rules: [build_juicebox_hic]
+    package: juicertools
+    refs:
+      Durand et al. (2016): 10.1016/j.cels.2016.07.002
+  pyCirclize:
+    use: Circular genome and organelle maps
+    rules: [circos_plot, plot_organelle_with_pycirclize]
+    refs:
+      Shimoyama (2022): https://github.com/moshi4/pyCirclize/blob/main/CITATION.cff
+  gbdraw:
+    use: Organelle maps
+    rules: [plot_organelle_with_gbdraw]
+    refs:
+      Kawato (2026), preprint: 10.64898/2026.04.07.716863
+
+Databases and reference resources:
+  SRA:
+    use: Public RNA-seq for pyVARUS. Report accessions from `varus_runlist.tsv`.
+    rules: [braker4]
+    refs:
+      Katz et al. (2022): 10.1093/nar/gkab1053
+  OatkDB:
+    use: Organelle profiles for Oatk
+    rules: [oatk]
+    refs:
+      OatkDB profiles: https://github.com/c-zhou/OatkDB
+  Dfam:
+    use: Repeat consensus sequences for masking
+    rules: [export_dfam_repeat_fasta, merge_repeat_datasets]
+    refs:
+      Storer et al. (2021): 10.1186/s13100-020-00230-y
+  FamDB:
+    use: Dfam inspection and sequence export
+    rules: [print_dfam_database_info, export_dfam_repeat_fasta]
+    refs:
+      FamDB software: https://github.com/Dfam-consortium/FamDB
+  OrthoDB:
+    use: Protein evidence for BRAKER4. Please cite the release used.
+    rules: [braker4]
+    release_refs:
+      "12":
+        Tegenfeldt et al. (2025), v12: 10.1093/nar/gkae987
+      "11":
+        Kuznetsov et al. (2023), v11: 10.1093/nar/gkac998
+      "10":
+        Kriventseva et al. (2019), v10: 10.1093/nar/gky1053
+    refs:
+      OrthoDB releases: https://www.orthodb.org/
+  BUSCO lineage:
+    use: Report the lineage used by BUSCO or compleasm.
+    rules: [braker4, busco_genome_mode, busco_proteins_mode]
+    release_refs:
+      "12":
+        Tegenfeldt et al. (2025), odb12: 10.1093/nar/gkae987
+      "10":
+        Manni et al. (2021), odb10: 10.1093/molbev/msab199
+    refs:
+      BUSCO datasets: https://busco.ezlab.org/
+  OMA:
+    use: LUCA database for OMAmer and OMArk. Check the release.
+    rules: [omamer_search, omark]
+    refs:
+      Altenhoff et al. (2024): 10.1093/nar/gkad1020
+
+Libraries and execution environment:
+  Biopython:
+    use: Organelle annotation processing and plotting
+    rules: [annotate_mitochondrion_with_pmga, annotate_chloroplast_with_pga_v2,
+      qc_pmga_reference_cds_before_editing, qc_reference_cds_after_editing,
+      qc_organelle_feature_inventory, validate_organelle_annotation,
+      format_organelle_with_annotation_for_submission, plot_organelle_with_pycirclize,
+      plot_organelle_with_gbdraw]
+    optional_rules:
+      curate_organelle_rna_editing_sites: reference_dir_arg
+    refs:
+      Cock et al. (2009): 10.1093/bioinformatics/btp163
+  NumPy:
+    use: Contig statistics
+    rules: [detect_organelle_contigs, show_contig_lengths]
+    refs:
+      Harris et al. (2020): 10.1038/s41586-020-2649-2
+  pandas:
+    use: Tabular data processing
+    rules: [detect_organelle_contigs, show_contig_lengths, show_gc_content_per_contig,
+      show_hifi_read_depth_per_contig, show_hifi_read_depth_for_renamed_assembly,
+      show_hifi_read_depth_for_organelle_contigs, make_repeat_bed_per_class,
+      circos_plot, linear_plot, plot_organelle_with_gbdraw]
+    refs:
+      McKinney (2010): 10.25080/Majora-92bf1922-00a
+      pandas developers: 10.5281/zenodo.3509134
+  Matplotlib:
+    use: Assembly, synteny and genome plots
+    rules: [detect_organelle_contigs, show_contig_lengths, show_gc_content_per_contig,
+      show_hifi_read_depth_per_contig, show_hifi_read_depth_for_renamed_assembly,
+      show_hifi_read_depth_for_organelle_contigs, plot_gene_synteny,
+      plot_self_dotplot, circos_plot, linear_plot, plot_organelle_with_pycirclize]
+    refs:
+      Hunter (2007): 10.1109/MCSE.2007.55
+  Snakemake:
+    use: Workflow execution
+    rules: [workflow]
+    refs:
+      Mölder et al. (2021): 10.12688/f1000research.29032.1

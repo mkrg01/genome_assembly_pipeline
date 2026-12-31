@@ -37,7 +37,7 @@ BRAKER4 working directories for the RepeatMasker soft-masked downstream assembli
 - `{selected_assembly}/{organism_name}/work/{run_id}/`
   Persistent child Snakemake working directory, including `samples.csv`, `config.ini`, `inputs.json`, `.snakemake/`, `augustus_config/`, logs, and benchmarks. Identical inputs and settings reuse this directory after a failure; changed inputs or annotation settings create another run ID.
 - `{selected_assembly}/{organism_name}/work/{run_id}/output/{sample_name}/results/`
-  Native BRAKER4 compressed gene models, UTR GTF, evidence support, software versions, compleasm assessments, and HTML report when generated. In VARUS mode, this also contains `varus_runlist.tsv` and `varus_stats.txt`. `run.json` identifies the successful run and RNA-seq source/query. The internal sample name includes the selected assembly label.
+  Native BRAKER4 compressed gene models, UTR GTF, evidence support, software versions, compleasm assessments, and `braker_report.html` with tool citations when generated. In VARUS mode, this also contains `varus_runlist.tsv` and `varus_stats.txt`. See `run.json` for the RNA-seq source or query and the `results` path. The internal sample name includes the selected assembly label.
 - `{selected_assembly}/{organism_name}/work/{run_id}/output/{sample_name}/varus/`
   In VARUS mode, pyVARUS retains the sorted BAM, CSI index, sampling statistics and provenance files.
 
@@ -74,7 +74,7 @@ Downloaded reference datasets, wrapper scripts, and helper files.
   NCBI FCS wrapper scripts, Singularity images, the FCS-GX database (`gxdb/`), and the `.gxdb_checked/` validation directory.
 - `oatkdb/`
   Oatk HMM profile database files for the configured lineage and organelle type(s).
-- `omamer/`
+- `omamer/{oma_release}/`
   The OMAmer database (`LUCA.h5`) used by OMArk.
 - `orthodb/`
   OrthoDB protein dataset used by BRAKER4.
@@ -402,9 +402,20 @@ RNA-seq preprocessing outputs.
 
 `qc_summary` writes `assembly_summary.tsv` with changes from the preceding stage (`NA` if unmeasured). TIDK counts sequences with hits in one or both end windows, excluding single-window sequences. For read-based assemblies, `busco_by_id.tsv` compares S/D/F/M calls by stage and assembly.
 
+### Citation reports
+
+Successful runs with hooks enabled replace two files in `results/provenance/`. Both cover the selected targets and their dependencies, including reused results.
+
+- `citations.md` lists suggested [tool citations](../CITATIONS.md).
+- `software_versions.tsv` groups sources and rules by tool and version. The source distinguishes installed versions, environment pins, container records and configured releases.
+
+The `v0.12.0` image and local Conda environments use the updated pins. The `v0.11.7` image retains its original environments. SRA runs are identified by accession in `varus_runlist.tsv`.
+
+Dry runs, input checks, failed runs and runs with no work leave both files unchanged.
+
 ## `results/release/{genome_version}/`
 
-`release_all` and `all` include QC tables and `SHA256SUMS` for the current selection.
+`release_all` and `all` include QC tables, `CITATIONS.md` and `software_versions.tsv` in `SHA256SUMS`. Later plot-only runs leave these files unchanged.
 
 - `nuclear/{selected_assembly}/`
   Genome FASTA, isoform and representative GFF3, CDS, protein and transcript FASTAs, ID mappings and README.

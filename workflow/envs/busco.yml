@@ -3,3 +3,8 @@ channels:
   - conda-forge
 dependencies:
   - bioconda::busco=6.0.0
+  - bioconda::hmmer=3.4
+  - bioconda::miniprot=0.18
+  - matplotlib-base=3.10.6
+  - pandas=2.2.3
+  - biopython=1.87

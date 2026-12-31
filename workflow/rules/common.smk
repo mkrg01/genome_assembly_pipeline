@@ -194,18 +194,18 @@ def normalize_pipeline_version_config():
     if value is None:
         raise ValueError(
             "'pipeline_version' in config.yml is required and must be an image tag "
-            "such as 'v0.6.15'."
+            "such as 'v0.12.0'."
         )
     if not isinstance(value, str) or not value.strip():
         raise ValueError(
             "'pipeline_version' in config.yml must be a non-empty string image tag "
-            "such as 'v0.6.15'."
+            "such as 'v0.12.0'."
         )
     value = value.strip()
     if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}", value):
         raise ValueError(
             "'pipeline_version' in config.yml must contain only the image tag, "
-            "such as 'v0.6.15', not a full container URI."
+            "such as 'v0.12.0', not a full container URI."
         )
     return value
 
@@ -1415,3 +1415,7 @@ def pipeline_revision(wildcards):
         ).strip()
     except (OSError, subprocess.CalledProcessError):
         return None
+
+
+def citation_plan(wildcards=None):
+    return tool_citations.report_plan(workflow, config, globals())

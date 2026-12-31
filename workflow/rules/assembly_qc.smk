@@ -51,11 +51,15 @@ rule release_all:
         ))
     output:
         checksums = f"{release_root}/SHA256SUMS",
+        citations = f"{release_root}/CITATIONS.md",
+        versions = f"{release_root}/software_versions.tsv",
         qc = [f"{release_root}/qc/{os.path.basename(path)}" for path in rules.qc_summary.output],
         mappings = ([] if external_assembly else [
             f"{release_root}/nuclear/{label}/{assembly_name}_{genome_version}_{label}_sequence_ids.tsv"
             for label in selected_assemblies
         ])
+    params:
+        citation_plan = citation_plan
     log:
         "logs/release_all.log"
     conda:

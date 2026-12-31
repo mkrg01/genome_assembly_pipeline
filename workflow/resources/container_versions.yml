@@ -1,0 +1,12 @@
+# Component versions verified in the named images. Never use a container tag
+# as the version of the individual programs inside it.
+docker://dfam/tetools:2.00:
+  # Release archives installed in the image's build history.
+  RepeatModeler: "2.0.9"
+  RepeatMasker: "4.2.4"
+  RMBlast: "2.17.1+"
+  FamDB: "3.0.0"
+docker://teambraker/braker3:v3.1.7:
+  # /opt/compleasm_kit and its bundled hmmsearch executable.
+  compleasm: "0.2.8"
+  HMMER: "3.3.2"

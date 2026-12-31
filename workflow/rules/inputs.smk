@@ -1,5 +1,3 @@
-import sys
-sys.path.insert(0, os.path.join(workflow.basedir, "scripts"))
 from sample_inputs import processed, raw_pattern, resolve_samples
 
 sample_sheet = config.get("sample_sheet")

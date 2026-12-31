@@ -1,7 +1,9 @@
-"""Copy small QC tables and checksum only the files in the current release."""
+"""Package QC and citation reports and checksum the selected release files."""
 import hashlib
 from pathlib import Path
 import shutil
+
+from tool_citations import render_reports
 
 
 def release(job):
@@ -9,7 +11,12 @@ def release(job):
                              (job.input.mappings, job.output.mappings)):
         for source, target in zip(sources, targets, strict=True):
             shutil.copyfile(source, target)
-    paths = [*job.input.nuclear, *job.input.organelle, *job.output.qc, *job.output.mappings]
+    reports = [job.output.citations, job.output.versions]
+    content = render_reports(*job.params.citation_plan, in_release=True)
+    for path, text in zip(reports, content, strict=True):
+        Path(path).write_text(text, encoding="utf-8")
+    paths = [*job.input.nuclear, *job.input.organelle, *job.output.qc,
+             *job.output.mappings, *reports]
     checksums = Path(job.output.checksums)
     with checksums.open("w") as handle:
         for path in sorted(map(Path, paths)):
