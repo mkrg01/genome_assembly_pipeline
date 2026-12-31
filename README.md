@@ -1,6 +1,10 @@
 # genome_assembly_pipeline
 
-[![Snakemake](https://img.shields.io/badge/snakemake-≥9.0.0-brightgreen.svg)](https://snakemake.github.io) [![Tests](https://github.com/mkrg01/genome_assembly_pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/mkrg01/genome_assembly_pipeline/actions/workflows/ci.yml)
+[![Tests](https://github.com/mkrg01/genome_assembly_pipeline/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/mkrg01/genome_assembly_pipeline/actions/workflows/ci.yml?query=branch%3Amain+event%3Apush)
+[![Version](https://img.shields.io/github/v/tag/mkrg01/genome_assembly_pipeline?label=Version&sort=semver)](https://github.com/mkrg01/genome_assembly_pipeline/tags)
+[![Snakemake](https://img.shields.io/badge/Snakemake-%E2%89%A59.0.0-039475)](https://snakemake.github.io)
+[![License](https://img.shields.io/github/license/mkrg01/genome_assembly_pipeline?label=License)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/mkrg01/genome_assembly_pipeline/main?label=Last%20commit&color=64748b)](https://github.com/mkrg01/genome_assembly_pipeline/commits/main/)
 
 ![Workflow from PacBio HiFi reads or an existing assembly to gene prediction and genome plots, with a separate HiFi branch for organelle assembly and annotation.](docs/workflow-overview.svg)
 
@@ -80,3 +84,7 @@ snakemake --sdm conda apptainer --singularity-args "--bind $(pwd)" --cores 64 -s
 
 See [tool citations](CITATIONS.md) or `results/provenance/citations.md` for your run.
 The workflow also writes software versions to `results/provenance/software_versions.tsv`.
+
+## License
+
+The original workflow, scripts, and documentation in this repository are licensed under the [MIT License](LICENSE).
