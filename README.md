@@ -2,9 +2,9 @@
 
 [![Snakemake](https://img.shields.io/badge/snakemake-≥9.0.0-brightgreen.svg)](https://snakemake.github.io) [![Tests](https://github.com/mkrg01/genome_assembly_pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/mkrg01/genome_assembly_pipeline/actions/workflows/ci.yml)
 
-An integrated pipeline for eukaryotic genome assembly and gene annotation. Assembly requires PacBio HiFi reads; ultra-long Oxford Nanopore (ONT) and paired-end Hi-C reads are optional. Gene prediction uses local paired-end RNA-seq or public SRA data.
-
 ![Workflow from PacBio HiFi reads or an existing assembly to gene prediction and genome plots, with a separate HiFi branch for organelle assembly and annotation.](docs/workflow-overview.svg)
+
+An integrated pipeline for eukaryotic genome assembly and gene annotation. Assembly requires PacBio HiFi reads; ultra-long Oxford Nanopore (ONT) and paired-end Hi-C reads are optional. Gene prediction uses local paired-end RNA-seq or public SRA data.
 
 See [this page](docs/output_directory_structure.md) for details on the expected outputs.
 
