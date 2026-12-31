@@ -8,11 +8,6 @@ An integrated pipeline for eukaryotic genome assembly and gene annotation. Assem
 
 See [this page](docs/output_directory_structure.md) for details on the expected outputs.
 
-## How to cite
-
-See [tool citations](CITATIONS.md) or `results/provenance/citations.md` for your run.
-Record the pipeline revision and database releases.
-
 ## Requirements
 
 Before running the workflow, make sure the following software is installed:
@@ -80,3 +75,8 @@ To annotate an existing genome assembly, set `external_assembly` in `config/conf
 ```
 snakemake --sdm conda apptainer --singularity-args "--bind $(pwd)" --cores 64 -s workflow/Snakefile.annotation all
 ```
+
+## How to cite
+
+See [tool citations](CITATIONS.md) or `results/provenance/citations.md` for your run.
+Record the pipeline revision and database releases.
