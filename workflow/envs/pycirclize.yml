@@ -4,3 +4,5 @@ channels:
 dependencies:
   - conda-forge::pycirclize=1.10.1
   - conda-forge::biopython=1.87
+  - matplotlib-base=3.10.6
+  - pandas=2.2.3

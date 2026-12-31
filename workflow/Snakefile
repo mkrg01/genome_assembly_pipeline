@@ -2,6 +2,17 @@ configfile: "config/config.yml"
 include: "rules/common.smk"
 containerized: pipeline_image_uri
 
+import sys
+sys.path.insert(0, os.path.join(workflow.basedir, "scripts"))
+import tool_citations
+
+
+onsuccess:
+    if not workflow.touch and any(job.rule.name not in {"preflight", "record_inputs"}
+                                  for job in workflow.dag.jobs):
+        tool_citations.write_provenance(tool_citations.render_reports(*citation_plan()))
+
+
 # External assemblies bypass read-based assembly/QC and organelle processing.
 # The legacy Circos entrypoint also leaves pre-staged inputs untouched.
 plots_only = globals().get("legacy_plots_only", False) or normalize_bool_config(
@@ -28,6 +39,19 @@ if not plots_only:
     include: "rules/assembly_qc.smk"
     if {"hap1", "hap2"}.issubset(selected_assemblies):
         include: "rules/haplotype_comparison.smk"
+
+# Snakemake locates prebuilt Conda environments by the exact YAML file hash.
+# Keep the published v0.11.7 image usable until users switch to a newer tag.
+if pipeline_version == "v0.11.7" and any(
+    str(method) == "apptainer"
+    for method in getattr(workflow.deployment_settings, "deployment_method", ())
+):
+    for deployed_rule in workflow.rules:
+        if deployed_rule.conda_env:
+            legacy_env = os.path.join(workflow.basedir, "envs", pipeline_version,
+                                      os.path.basename(str(deployed_rule.conda_env)))
+            if os.path.isfile(legacy_env):
+                deployed_rule.conda_env = legacy_env
 
 rule all:
     input:

@@ -1,5 +1,5 @@
 # Runtime
-pipeline_version: "v0.11.7" # Container image tag used by the entrypoint Snakefiles.
+pipeline_version: "v0.12.0" # Container image tag used by the entrypoint Snakefiles.
 organism_name: "Dioncophyllum_thollonii" # Filesystem-safe organism label used for output file prefixes and GenBank source/metadata. Use underscores instead of spaces.
 genome_version: "v1.0" # Version label for this genome release. Used for release directories and output file names.
 plots_only: false # Run only Circos/linear plots and repeat analysis if needed; never assemble reads or predict genes.
@@ -35,6 +35,7 @@ longstitch_enabled: true # Run LongStitch after FCS and optional purge_dups, bef
 yahs_restriction_enzymes: null # Optional: Restriction enzyme motif(s) for YaHS Hi-C scaffolding, e.g. "GATC" or "GATC,GANTC". Set to null to use YaHS defaults. See: https://github.com/c-zhou/yahs
 
 # Quality assessment
+oma_release: "May2026" # OMA Browser release for the OMAmer LUCA database.
 busco_lineage_dataset: "embryophyta_odb12" # BUSCO lineage dataset. See: https://busco-data.ezlab.org/v5/data/lineages/
 tidk_clade: "Caryophyllales" # Clade to use for tidk (Telomere Identification Toolkit). See: https://github.com/tolkit/telomeric-identifier?tab=readme-ov-file#find
 tidk_telomeric_repeat_unit: "AAACCCT" # Telomeric repeat unit to search for with tidk (Telomere Identification Toolkit). See [the telomeric repeat database](https://github.com/tolkit/a-telomeric-repeat-database) or results from `tidk explore`.

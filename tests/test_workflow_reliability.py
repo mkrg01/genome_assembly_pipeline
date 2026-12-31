@@ -256,14 +256,20 @@ class Workflow(Workspace):
         self.write("raw_data/genome.fa", ">01\nNNNN\n")
         self.conf["external_assembly"] = "raw_data/genome.fa"
         self.run_target("preflight", dry=False)
+        self.assertFalse((self.root/"results/provenance/citations.md").exists())
         tsv = (self.root/"results/provenance/input_files.tsv").read_text()
         self.assertIn("raw_data/test_1.fq", tsv)
         self.assertNotIn("test.hifi_reads", tsv)
         self.run_target("qc_summary", dry=False)
+        report = self.root/"results/provenance/citations.md"
+        original = report.read_text()
+        self.assertIn("`qc_summary`", original)
+        self.assertNotIn("| hifiasm |", original)
         self.conf["circos_plot_tracks"][0]["color"] = "#112233"
         self.assertIn("Nothing to be done", self.run_target("qc_summary"))
         self.write("raw_data/test_2.fq", "@different/2\nNN\n+\n##\n")
         self.assertIn("different read IDs", self.run_target("preflight", dry=False, success=False))
+        self.assertEqual(report.read_text(), original)
 
     def test_legacy_name_and_invalid_release_name(self):
         self.conf["assembly_name"] = self.conf.pop("organism_name")
@@ -297,7 +303,14 @@ class Workflow(Workspace):
             self.assertIn("Tesex_000001.t1", text)
             self.assertNotIn(".t2", text)
         checksums = (base/"SHA256SUMS").read_text().splitlines()
-        self.assertEqual(len(checksums), 12)
+        self.assertEqual(len(checksums), 14)
+        reports = self.root/"results/provenance"
+        for filename in ("CITATIONS.md", "software_versions.tsv"):
+            self.assertEqual((base/filename).read_bytes(), (reports/filename.lower()).read_bytes())
+        citations = (base/"CITATIONS.md").read_text()
+        self.assertIn("| Snakemake |", citations)
+        self.assertNotIn("| hifiasm |", citations)
+        self.assertNotIn("| BRAKER4 |", citations)
         for row in checksums:
             checksum, filename = row.split("  ")
             self.assertEqual(checksum, hashlib.sha256((base/filename).read_bytes()).hexdigest())

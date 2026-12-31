@@ -1,4 +1,4 @@
-pipeline_version: "v0.6.15"
+pipeline_version: "v0.12.0"
 organism_name: "Testus_example"
 genome_version: "v0.0.0"
 external_assembly: null

@@ -3,3 +3,4 @@ channels:
   - conda-forge
 dependencies:
   - bioconda::oatk=1.0
+  - bioconda::hmmer=3.4

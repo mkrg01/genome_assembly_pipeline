@@ -46,7 +46,7 @@ The sections below follow the order of `config/config.yml`.
 
 | Parameter | Description | Example |
 | --- | --- | --- |
-| `pipeline_version` | Container image tag used by the entrypoint Snakefiles. The workflow builds the full image URI as `docker://aurelia01/genome_assembly_pipeline:<pipeline_version>`. | `"v0.11.7"` |
+| `pipeline_version` | Container image tag used by the entrypoint Snakefiles. The workflow builds the full image URI as `docker://aurelia01/genome_assembly_pipeline:<pipeline_version>`. | `"v0.12.0"` |
 | `organism_name` | Use `Genus_species` for annotation and release. Legacy `assembly_name` is accepted. | `"Dioncophyllum_thollonii"` |
 | `genome_version` | Filesystem-safe version label for this genome release. Used for release directories and output file names; legacy `assembly_version` is still accepted as a fallback. | `"v1.0"` |
 | `plots_only` | Limit `all` to Circos/linear plots and required repeat analysis; disable read-based assembly and gene prediction. Use for replotting staged inputs without the original sequencing reads. | `false` |
@@ -109,6 +109,7 @@ The workflow retains QC results for the pre-rename assembly stages. It also runs
 
 | Parameter | Description | Example |
 | --- | --- | --- |
+| `oma_release` | OMA Browser release for the OMAmer LUCA database. Each release has a separate cache. | [May2026](https://doi.org/10.5281/zenodo.20814376) |
 | `busco_lineage_dataset` | BUSCO lineage dataset for genome completeness assessment. [Lineage list](https://busco-data.ezlab.org/v5/data/lineages/) | `"embryophyta_odb12"`                      |
 | `tidk_clade`            | Clade for [tidk find](https://github.com/tolkit/telomeric-identifier). [Lineage list](https://github.com/tolkit/telomeric-identifier?tab=readme-ov-file#find) | `"Caryophyllales"`|
 | `tidk_telomeric_repeat_unit` | A telomeric repeat unit for [tidk search](https://github.com/tolkit/telomeric-identifier). [A Telomeric Repeat Database](https://github.com/tolkit/a-telomeric-repeat-database) | `"AAACCCT"`|

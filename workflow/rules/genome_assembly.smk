@@ -362,6 +362,9 @@ rule get_hifi_read_mapping_summary:
         ) > {log.out} 2> {log.err}
         """
 
+OATKDB_VERSION = "v20230921"
+
+
 rule download_oatkdb:
     output:
         fam = f"results/downloads/oatkdb/{config['oatk_lineage']}_{{organelle}}.fam",
@@ -375,7 +378,7 @@ rule download_oatkdb:
     conda:
         "../envs/oatk.yml"
     params:
-        url = f"https://raw.githubusercontent.com/c-zhou/OatkDB/refs/heads/main/v20230921/{config['oatk_lineage']}_{{organelle}}.fam"
+        url = f"https://raw.githubusercontent.com/c-zhou/OatkDB/refs/heads/main/{OATKDB_VERSION}/{config['oatk_lineage']}_{{organelle}}.fam"
     shell:
         """
         (

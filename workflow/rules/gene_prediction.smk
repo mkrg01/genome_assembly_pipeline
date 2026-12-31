@@ -324,23 +324,29 @@ rule busco_proteins_mode:
             --download_path {input.database} \
             --offline > {log.out} 2> {log.err}"
 
+oma_release = config.get("oma_release", "May2026")
+if not isinstance(oma_release, str) or not re.fullmatch(r"[A-Za-z]+[0-9]{4}", oma_release):
+    raise ValueError("Set oma_release to an OMA release such as May2026.")
+oma_database = f"results/downloads/omamer/{oma_release}/LUCA.h5"
+
+
 rule download_omamer_database:
     output:
-        "results/downloads/omamer/LUCA.h5"
+        oma_database
     log:
         out = "logs/download_omamer_database.out",
         err = "logs/download_omamer_database.err"
     conda:
         "../envs/omamer.yml"
     params:
-        url = "https://omabrowser.org/All/LUCA.h5"
+        url = f"https://omabrowser.org/All.{oma_release}/LUCA.h5"
     shell:
         "wget {params.url} -O {output} > {log.out} 2> {log.err}"
 
 rule omamer_search:
     input:
         aa = "results/longest_cds/{selected_assembly}/{assembly_name}_aa.fa",
-        database = "results/downloads/omamer/LUCA.h5"
+        database = oma_database
     output:
         "results/longest_cds/omark/{selected_assembly}/{assembly_name}.omamer"
     log:
@@ -359,7 +365,7 @@ rule omamer_search:
 
 rule omark:
     input:
-        database = "results/downloads/omamer/LUCA.h5",
+        database = oma_database,
         omamer_search = "results/longest_cds/omark/{selected_assembly}/{assembly_name}.omamer"
     output:
         directory("results/longest_cds/omark/{selected_assembly}/{assembly_name}_omark")
